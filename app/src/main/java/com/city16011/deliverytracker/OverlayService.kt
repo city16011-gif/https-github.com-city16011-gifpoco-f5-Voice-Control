@@ -963,7 +963,7 @@ class OverlayService : Service() {
                 Color.rgb(45, 105, 185)
             )
         ).apply {
-            cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
+            cornerRadius = dp(999).toFloat()
             setStroke(dp(1), Color.rgb(205, 232, 255))
         }
 
