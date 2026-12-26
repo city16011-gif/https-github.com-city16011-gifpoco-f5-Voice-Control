@@ -68,6 +68,72 @@ class OrderStore(private val context: Context) {
     init {
         loadFromDisk()
         pruneOlderThanThreeMonths()
+        initializeCumulativeTotalIncome()
+    }
+
+    private fun weeklyTotalIncomeBoundary(nowMs: Long): Long {
+        val calendar = Calendar.getInstance(Locale.TAIWAN).apply {
+            timeInMillis = nowMs
+            set(Calendar.HOUR_OF_DAY, 4)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        while (calendar.timeInMillis > nowMs) {
+            calendar.add(Calendar.DAY_OF_MONTH, -1)
+        }
+        while (calendar.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
+            calendar.add(Calendar.DAY_OF_MONTH, -1)
+        }
+        return calendar.timeInMillis
+    }
+
+    private fun initializeCumulativeTotalIncome(nowMs: Long = System.currentTimeMillis()) {
+        val boundary = weeklyTotalIncomeBoundary(nowMs)
+        val amountKey = "cumulative_total_income_bits"
+        val boundaryKey = "cumulative_total_income_week_boundary"
+        if (!prefs.contains(amountKey)) {
+            // 首次啟用時，以目前週期已完成訂單建立起始餘額，避免升級後突然歸零。
+            val initialAmount = orders.values
+                .filter {
+                    it.isCompleted && !it.isCancelled &&
+                        (it.deliveredAtMs.takeIf { time -> time > 0L } ?: it.createdAtMs) >= boundary
+                }
+                .sumOf { it.fare - it.cashCollected }
+            prefs.edit()
+                .putLong(amountKey, initialAmount.toRawBits())
+                .putLong(boundaryKey, boundary)
+                .apply()
+        } else {
+            updateCumulativeTotalIncomeWeek(nowMs)
+        }
+    }
+
+    private fun updateCumulativeTotalIncomeWeek(nowMs: Long) {
+        val boundary = weeklyTotalIncomeBoundary(nowMs)
+        val boundaryKey = "cumulative_total_income_week_boundary"
+        val lastBoundary = prefs.getLong(boundaryKey, boundary)
+        if (boundary > lastBoundary) {
+            val currentAmount = Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
+            val nextAmount = if (currentAmount > 0.0) 0.0 else currentAmount
+            prefs.edit()
+                .putLong("cumulative_total_income_bits", nextAmount.toRawBits())
+                .putLong(boundaryKey, boundary)
+                .apply()
+        }
+    }
+
+    fun getCumulativeTotalIncome(nowMs: Long = System.currentTimeMillis()): Double {
+        updateCumulativeTotalIncomeWeek(nowMs)
+        return Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
+    }
+
+    private fun addCumulativeTotalIncome(amount: Double, nowMs: Long) {
+        updateCumulativeTotalIncomeWeek(nowMs)
+        val currentAmount = Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
+        prefs.edit()
+            .putLong("cumulative_total_income_bits", (currentAmount + amount).toRawBits())
+            .apply()
     }
 
     fun getLawConfig(): LawConfig = LawConfig(
@@ -214,6 +280,7 @@ class OrderStore(private val context: Context) {
         }
         val diff = DiffEngine.calcOrderLawDiff(target, getLawConfig(), nowMs, groupOrderCount)
         settledLawDiffTotal += diff
+        addCumulativeTotalIncome(target.fare - target.cashCollected, nowMs)
         // 送達後保留該單原有 OCR 圖片路徑，供完成頁縮圖使用。
         orders[orderId] = target.copy(isCompleted = true, deliveredAtMs = nowMs)
         saveOrdersToDisk()
