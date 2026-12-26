@@ -54,8 +54,14 @@ object DiffEngine {
             else -> 9.39
         }
         val legalMinimum = max(45.0, perMinuteRate * serviceMinutes)
-        // fare 僅作為單筆基本報酬；小費、加成、獎勵及手動收現均不參與。
-        return max(0.0, legalMinimum - order.fare.coerceAtLeast(0.0))
+        // 一般單若 OCR 有辨識到「基本報酬加成」金額，先從訂單總額扣除；
+        // 夾疊單維持原本逐筆 fare 計算，避免把整張截圖的加成重複扣到各筆。
+        val baseFare = if (!order.isStacked && order.bonusAmount != null) {
+            (order.fare - order.bonusAmount).coerceAtLeast(0.0)
+        } else {
+            order.fare.coerceAtLeast(0.0)
+        }
+        return max(0.0, legalMinimum - baseFare)
     }
 
     /** 總累計專法差額 = settledLawDiffTotal + sum(activeLawDiffMap)，送達不歸零 */
