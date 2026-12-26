@@ -871,7 +871,7 @@ class OverlayService : Service() {
         }
         bubble?.setPadding(dp(9), if (hasStack || hasCashOrder) dp(0) else dp(7), dp(9), if (bothLabels) dp(2) else dp(7))
         bubble?.gravity = if (hasStack || hasCashOrder) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
-        bubble?.background = bubbleBlueBackground(hasExtraContent)
+        bubble?.background = bubbleBlueBackground(hasStatusLabels)
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
@@ -966,7 +966,7 @@ class OverlayService : Service() {
                 Color.rgb(45, 105, 185)
             )
         ).apply {
-            cornerRadius = dp(999).toFloat()
+            cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
             setStroke(dp(1), Color.rgb(205, 232, 255))
         }
 
