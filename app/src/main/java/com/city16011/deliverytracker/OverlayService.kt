@@ -194,7 +194,7 @@ class OverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = bubbleGoldBackground(false)
+            background = bubbleBlueBackground(false)
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
         }
         val labelsRow = LinearLayout(this).apply {
@@ -859,7 +859,7 @@ class OverlayService : Service() {
         }
         bubble?.setPadding(dp(9), if (hasStack || hasCashOrder) dp(0) else dp(7), dp(9), if (bothLabels) dp(2) else dp(7))
         bubble?.gravity = if (hasStack || hasCashOrder) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
-        bubble?.background = bubbleGoldBackground(hasExtraContent)
+        bubble?.background = bubbleBlueBackground(hasExtraContent)
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
@@ -945,17 +945,17 @@ class OverlayService : Service() {
             setStroke(dp(1), Color.rgb(255, 225, 125))
         }
 
-    private fun bubbleGoldBackground(hasExtraContent: Boolean): GradientDrawable =
+    private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
         GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
+            GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(
-                Color.rgb(255, 250, 224),
-                Color.rgb(255, 232, 173),
-                Color.rgb(239, 207, 126)
+                Color.rgb(190, 225, 255),
+                Color.rgb(105, 175, 240),
+                Color.rgb(45, 105, 185)
             )
         ).apply {
             cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
-            setStroke(dp(1), Color.rgb(255, 245, 205))
+            setStroke(dp(1), Color.rgb(205, 232, 255))
         }
 
     private fun updateTimers() {
