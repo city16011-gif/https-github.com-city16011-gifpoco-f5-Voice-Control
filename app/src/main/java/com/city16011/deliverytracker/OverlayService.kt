@@ -824,7 +824,7 @@ class OverlayService : Service() {
         val badgeWidth = if (total > 0) {
             (bubbleDiffBadge?.let { it.paint.measureText(badgeValue).toInt() } ?: 0) + dp(8)
         } else 0
-        val labelsWidth = if (hasStack || hasCashOrder) stackWidth + cashWidth + if (hasStack && hasCashOrder) dp(1) else 0
+        val labelsWidth = if (hasStack || hasCashOrder) { stackWidth + cashWidth + (if (hasStack && hasCashOrder) dp(1) else 0) } else 0
         val contentWidth = maxOf(countTextWidth, labelsWidth, badgeWidth)
         val countHeight = bubbleCount?.let { it.lineHeight + it.paddingTop + it.paddingBottom } ?: dp(25)
         val labelsHeight = if (hasStack || hasCashOrder) {
