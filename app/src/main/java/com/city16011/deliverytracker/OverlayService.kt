@@ -1035,7 +1035,7 @@ class OverlayService : Service() {
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(startColor, endColor)
         ).apply {
-            cornerRadius = dp(4).toFloat()
+            cornerRadius = dp(999).toFloat()
         }
 
     private fun makeButton(text: String, color: Int): Button =
