@@ -757,9 +757,14 @@ class MainActivity : AppCompatActivity() {
                 store.cancelOrder(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = GradientDrawable().apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        Color.parseColor("#FF8A80"),
+                        Color.parseColor("#B71C1C")
+                    )
+                ).apply {
                     cornerRadius = dp(8).toFloat()
-                    setColor(Color.parseColor("#DC2626"))
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -767,9 +772,22 @@ class MainActivity : AppCompatActivity() {
                 store.togglePickedUp(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(8).toFloat()
-                    setColor(Color.parseColor(if (picked) "#DC2626" else "#D97706"))
+                background = if (picked) {
+                    GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            Color.parseColor("#FF8A80"),
+                            Color.parseColor("#B71C1C")
+                        )
+                    ).apply { cornerRadius = dp(8).toFloat() }
+                } else {
+                    GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            Color.parseColor("#FFD180"),
+                            Color.parseColor("#C65D00")
+                        )
+                    ).apply { cornerRadius = dp(8).toFloat() }
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
@@ -779,9 +797,14 @@ class MainActivity : AppCompatActivity() {
                 store.markDelivered(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = GradientDrawable().apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        Color.parseColor("#80E0B5"),
+                        Color.parseColor("#006B4F")
+                    )
+                ).apply {
                     cornerRadius = dp(8).toFloat()
-                    setColor(Color.parseColor("#0D9468"))
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
