@@ -1441,7 +1441,10 @@ class MainActivity : AppCompatActivity() {
         }.timeInMillis
         val weekStart = Calendar.getInstance(Locale.TAIWAN).apply {
             timeInMillis = statsDate.timeInMillis
-            set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+            // 本週固定從星期一凌晨 04:00 開始，不使用台灣日曆預設的星期日起始日。
+            while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
+                add(Calendar.DAY_OF_MONTH, -1)
+            }
         }.timeInMillis
         val weekEnd = Calendar.getInstance(Locale.TAIWAN).apply {
             timeInMillis = weekStart
