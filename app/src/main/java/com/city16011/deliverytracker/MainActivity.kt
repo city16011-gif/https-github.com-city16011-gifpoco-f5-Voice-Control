@@ -1716,27 +1716,7 @@ class MainActivity : AppCompatActivity() {
         val dayGross = dayOrders.sumOf { it.fare }
         val dayNet = DiffEngine.calcNetIncome(dayOrders)
 
-        // 本週以星期一凌晨 04:00 為起點；凌晨 04:00 前仍算前一週。
-        val weekStartCal = Calendar.getInstance().apply {
-            timeInMillis = System.currentTimeMillis()
-            add(Calendar.HOUR_OF_DAY, -4)
-            while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
-                add(Calendar.DAY_OF_MONTH, -1)
-            }
-            set(Calendar.HOUR_OF_DAY, 4)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val weekStartMs = weekStartCal.timeInMillis
-        val weekEndMs = weekStartMs + 7L * 24L * 60L * 60L * 1000L
-        val weekGross = store.getAllOrders()
-            .filter { it.isCompleted && !it.isCancelled }
-            .filter {
-                val completedAt = it.deliveredAtMs.takeIf { value -> value > 0L } ?: it.createdAtMs
-                completedAt >= weekStartMs && completedAt < weekEndMs
-            }
-            .sumOf { it.fare }
+        val weekTotalIncome = store.getCumulativeTotalIncome(System.currentTimeMillis())
 
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1750,25 +1730,41 @@ class MainActivity : AppCompatActivity() {
                 "當日結算抽屜：$selectedCalendarDate（${dayOrders.size} 單）",
                 15f, true, "#38BDF8"
             ))
+            addView(labelText(
+                "當日完成收入：${dayGross.toInt()} 元",
+                13f, false, "#CBD5E1"
+            ).apply { setPadding(0, dp(4), 0, 0) })
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(4), 0, 0)
-                addView(labelText(
-                    "當日完成收入：${dayGross.toInt()} 元",
-                    13f, false, "#CBD5E1"
-                ))
-                if (weekGross > 0.0) {
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    addView(labelText("當日淨額", 12f, false, "#CBD5E1"))
                     addView(labelText(
-                        "　｜　本週總收入：${weekGross.toInt()} 元",
-                        13f, false, "#F59E0B"
-                    ))
-                }
+                        "${dayNet.toInt()} 元",
+                        12f, false, if (dayNet < 0) "#EF4444" else "#CBD5E1"
+                    ).apply {
+                        gravity = Gravity.END
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                })
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    addView(labelText("本週總收入", 12f, false, "#CBD5E1"))
+                    addView(labelText(
+                        "${weekTotalIncome.toInt()} 元",
+                        12f, false, "#CBD5E1"
+                    ).apply {
+                        gravity = Gravity.END
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                })
             })
-            addView(labelText(
-                "當日淨額：${dayNet.toInt()} 元",
-                13f, false, if (dayNet < 0) "#EF4444" else "#CBD5E1"
-            ).apply { setPadding(0, dp(4), 0, 0) })
         })
         dayOrders.forEachIndexed { index, o ->
             val completedAt = o.deliveredAtMs.takeIf { it > 0L } ?: o.createdAtMs
