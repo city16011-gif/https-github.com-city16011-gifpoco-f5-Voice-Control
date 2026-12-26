@@ -199,14 +199,12 @@ class OverlayService : Service() {
         }
         val labelsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
         }
-        labelsRow.addView(stackLabel, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            gravity = Gravity.START
+        labelsRow.addView(stackLabel, LinearLayout.LayoutParams(-2, -2).apply {
+            marginEnd = dp(2)
         })
-        labelsRow.addView(cashLabel, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            gravity = Gravity.END
-        })
+        labelsRow.addView(cashLabel, LinearLayout.LayoutParams(-2, -2))
         ball.addView(labelsRow, LinearLayout.LayoutParams(-1, -2))
         val count = TextView(this).apply {
             text = "0"
