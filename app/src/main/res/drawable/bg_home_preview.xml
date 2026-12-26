@@ -5,7 +5,7 @@
             <corners android:radius="8dp" />
             <gradient
                 android:angle="0"
-                android:startColor="@color/home_accent-amber"
+                android:startColor="@color/home_accent_amber"
                 android:centerColor="@color/home_accent-copper"
                 android:endColor="@color/home_accent-fade"
                 android:type="linear" />
