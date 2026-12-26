@@ -1165,9 +1165,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
-            background = homePanelBg("#102235").apply {
-                cornerRadius = dp(22).toFloat()
-            }
+            background = homeOutlineBg(22)
             setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         fun modeButton(title: String, youli: Boolean): Button = Button(this).apply {
