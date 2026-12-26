@@ -545,7 +545,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#061321"))
+            setBackgroundResource(R.drawable.bg_home_root)
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         contentContainer = NestedScrollView(this).apply {
@@ -556,7 +556,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#091A2A"))
+            setBackgroundResource(R.drawable.bg_home_root)
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -2286,31 +2286,17 @@ class MainActivity : AppCompatActivity() {
         setStroke(dp(1), Color.parseColor(strokeHex))
     }
 
-    private fun homePanelBg(fillHex: String) = GradientDrawable().apply {
-        cornerRadius = dp(10).toFloat()
-        setColor(Color.parseColor(fillHex))
-        setStroke(dp(1), Color.parseColor("#247A96"))
-    }
+    private fun homePanelBg(fillHex: String) =
+        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_card)).mutate()
 
-    private fun homeGradientBg(radiusDp: Int) = GradientDrawable(
-        GradientDrawable.Orientation.LEFT_RIGHT,
-        intArrayOf(Color.parseColor("#176BFA"), Color.parseColor("#00BFD2"))
-    ).apply {
-        cornerRadius = dp(radiusDp).toFloat()
-        setStroke(dp(1), Color.parseColor("#35D5E8"))
-    }
+    private fun homeGradientBg(radiusDp: Int) =
+        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_primary)).mutate()
 
-    private fun homeOutlineBg(radiusDp: Int) = GradientDrawable().apply {
-        cornerRadius = dp(radiusDp).toFloat()
-        setColor(Color.parseColor("#102235"))
-        setStroke(dp(1), Color.parseColor("#267F9D"))
-    }
+    private fun homeOutlineBg(radiusDp: Int) =
+        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_outline)).mutate()
 
-    private fun homeDashedPreviewBg() = GradientDrawable().apply {
-        cornerRadius = dp(8).toFloat()
-        setColor(Color.parseColor("#07111D"))
-        setStroke(dp(1), Color.parseColor("#36BFD7"), dp(5).toFloat(), dp(4).toFloat())
-    }
+    private fun homeDashedPreviewBg() =
+        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_preview)).mutate()
 
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date())
