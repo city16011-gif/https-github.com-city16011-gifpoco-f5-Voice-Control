@@ -6,7 +6,7 @@
             <gradient
                 android:angle="0"
                 android:startColor="@color/home_accent_amber"
-                android:centerColor="@color/home_accent-copper"
+                android:centerColor="@color/home_accent_copper"
                 android:endColor="@color/home_accent_fade"
                 android:type="linear" />
         </shape>
