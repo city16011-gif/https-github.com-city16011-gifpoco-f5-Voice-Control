@@ -135,6 +135,23 @@ class OrderStore(private val context: Context) {
             .apply()
     }
 
+    /** 備份總收入及其週期邊界，先套用到期週期規則再擷取同一份狀態。 */
+    fun getCumulativeTotalIncomeBackupState(): Pair<Double, Long> {
+        updateCumulativeTotalIncomeWeek(System.currentTimeMillis())
+        return Pair(
+            Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L)),
+            prefs.getLong("cumulative_total_income_week_boundary", 0L)
+        )
+    }
+
+    /** 還原備份中的總收入與週期邊界，不重新計算金額。 */
+    fun restoreCumulativeTotalIncomeBackupState(amount: Double, weekBoundary: Long) {
+        prefs.edit()
+            .putLong("cumulative_total_income_bits", amount.toRawBits())
+            .putLong("cumulative_total_income_week_boundary", weekBoundary)
+            .apply()
+    }
+
     private fun addCumulativeTotalIncome(amount: Double, nowMs: Long) {
         updateCumulativeTotalIncomeWeek(nowMs)
         val currentAmount = Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
