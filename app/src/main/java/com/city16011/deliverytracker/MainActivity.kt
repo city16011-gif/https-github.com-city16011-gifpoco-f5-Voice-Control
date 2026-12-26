@@ -1463,7 +1463,8 @@ class MainActivity : AppCompatActivity() {
         val averageMinutes = if (rangeOrders.isNotEmpty()) {
             totalWorkDurationMs / 60000.0 / rangeOrders.size
         } else 0.0
-        val netIncome = stats.grossFare - stats.cashCollected
+        // 總收入跨日累計；每週一 04:00 僅在餘額為正數時歸零。
+        val netIncome = store.getCumulativeTotalIncome(now)
         // 加成統計只計入目前統計區間內已完成訂單的 OCR 加成；總額為 0 時不顯示。
         val totalBonus = rangeOrders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
 
