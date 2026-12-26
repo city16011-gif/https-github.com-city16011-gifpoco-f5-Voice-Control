@@ -128,6 +128,13 @@ class OrderStore(private val context: Context) {
         return Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
     }
 
+    fun setCumulativeTotalIncome(amount: Double, nowMs: Long = System.currentTimeMillis()) {
+        updateCumulativeTotalIncomeWeek(nowMs)
+        prefs.edit()
+            .putLong("cumulative_total_income_bits", amount.toRawBits())
+            .apply()
+    }
+
     private fun addCumulativeTotalIncome(amount: Double, nowMs: Long) {
         updateCumulativeTotalIncomeWeek(nowMs)
         val currentAmount = Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
