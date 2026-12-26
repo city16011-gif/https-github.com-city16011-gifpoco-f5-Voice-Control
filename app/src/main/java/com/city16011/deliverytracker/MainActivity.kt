@@ -764,7 +764,7 @@ class MainActivity : AppCompatActivity() {
                         Color.parseColor("#B71C1C")
                     )
                 ).apply {
-                    cornerRadius = dp(8).toFloat()
+                    cornerRadius = dp(999).toFloat()
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -779,7 +779,7 @@ class MainActivity : AppCompatActivity() {
                             Color.parseColor("#FF8A80"),
                             Color.parseColor("#B71C1C")
                         )
-                    ).apply { cornerRadius = dp(8).toFloat() }
+                    ).apply { cornerRadius = dp(999).toFloat() }
                 } else {
                     GradientDrawable(
                         GradientDrawable.Orientation.TL_BR,
@@ -787,7 +787,7 @@ class MainActivity : AppCompatActivity() {
                             Color.parseColor("#FFD180"),
                             Color.parseColor("#C65D00")
                         )
-                    ).apply { cornerRadius = dp(8).toFloat() }
+                    ).apply { cornerRadius = dp(999).toFloat() }
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
@@ -804,7 +804,7 @@ class MainActivity : AppCompatActivity() {
                         Color.parseColor("#006B4F")
                     )
                 ).apply {
-                    cornerRadius = dp(8).toFloat()
+                    cornerRadius = dp(999).toFloat()
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
