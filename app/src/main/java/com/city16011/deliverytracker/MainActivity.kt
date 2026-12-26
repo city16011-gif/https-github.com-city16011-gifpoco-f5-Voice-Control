@@ -1760,10 +1760,10 @@ class MainActivity : AppCompatActivity() {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(labelText("本週總收入", 12f, false, "#CBD5E1"))
+                        addView(labelText("本週總收入", 12f, false, "#38BDF8"))
                         addView(labelText(
                             "${weekTotalIncome.toInt()} 元",
-                            12f, false, "#CBD5E1"
+                            12f, false, "#38BDF8"
                         ).apply {
                             gravity = Gravity.END
                             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
