@@ -202,7 +202,7 @@ class OverlayService : Service() {
             gravity = Gravity.CENTER
         }
         labelsRow.addView(stackLabel, LinearLayout.LayoutParams(-2, -2).apply {
-            marginEnd = dp(2)
+            marginEnd = dp(1)
         })
         labelsRow.addView(cashLabel, LinearLayout.LayoutParams(-2, -2))
         ball.addView(labelsRow, LinearLayout.LayoutParams(-1, -2))
