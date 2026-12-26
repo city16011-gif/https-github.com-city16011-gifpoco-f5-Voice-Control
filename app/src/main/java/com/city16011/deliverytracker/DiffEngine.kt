@@ -54,9 +54,8 @@ object DiffEngine {
             else -> 9.39
         }
         val legalMinimum = max(45.0, perMinuteRate * serviceMinutes)
-        // 一般單若 OCR 有辨識到「基本報酬加成」金額，先從訂單總額扣除；
-        // 夾疊單維持原本逐筆 fare 計算，避免把整張截圖的加成重複扣到各筆。
-        val baseFare = if (!order.isStacked && order.bonusAmount != null) {
+        // 每筆訂單若 OCR 有辨識到「基本報酬加成」金額，先從該筆訂單總額扣除。
+        val baseFare = if (order.bonusAmount != null) {
             (order.fare - order.bonusAmount).coerceAtLeast(0.0)
         } else {
             order.fare.coerceAtLeast(0.0)
