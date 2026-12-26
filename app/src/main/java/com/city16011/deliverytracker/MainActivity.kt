@@ -1495,7 +1495,7 @@ class MainActivity : AppCompatActivity() {
             "專法差額總計" to "$" + totalLawDiff.toInt(),
             "收入總額" to "$" + totalLegalIncome.toInt(),
             "收取現金" to "$" + stats.cashCollected.toInt(),
-            "收入－現金" to "$" + netIncome.toInt(),
+            "總收入" to "$" + netIncome.toInt(),
             "實際均時薪" to "$" + averageHourly.toInt() + " /時",
             "平均收入" to "$" + averageFare.toInt() + " /單",
             "完成里程" to String.format(Locale.TAIWAN, "%.1f km", stats.totalKm),
@@ -1531,7 +1531,7 @@ class MainActivity : AppCompatActivity() {
                         setTextColor(
                             when {
                                 metric.first == "加成收入" -> Color.parseColor("#92400E")
-                                metric.first == "收入－現金" && netIncome < 0.0 -> Color.parseColor("#EF4444")
+                                metric.first == "總收入" && netIncome < 0.0 -> Color.parseColor("#EF4444")
                                 else -> Color.parseColor("#F8FAFC")
                             }
                         )
