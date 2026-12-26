@@ -1741,7 +1741,11 @@ class MainActivity : AppCompatActivity() {
                 addView(LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        if (weekTotalIncome >= 0.0) 1f else 2f
+                    )
                     addView(labelText("當日淨額", 12f, false, "#CBD5E1"))
                     addView(labelText(
                         "${dayNet.toInt()} 元",
@@ -1751,19 +1755,21 @@ class MainActivity : AppCompatActivity() {
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     })
                 })
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    addView(labelText("本週總收入", 12f, false, "#CBD5E1"))
-                    addView(labelText(
-                        "${weekTotalIncome.toInt()} 元",
-                        12f, false, "#CBD5E1"
-                    ).apply {
-                        gravity = Gravity.END
+                if (weekTotalIncome >= 0.0) {
+                    addView(LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        addView(labelText("本週總收入", 12f, false, "#CBD5E1"))
+                        addView(labelText(
+                            "${weekTotalIncome.toInt()} 元",
+                            12f, false, "#CBD5E1"
+                        ).apply {
+                            gravity = Gravity.END
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        })
                     })
-                })
+                }
             })
         })
         dayOrders.forEachIndexed { index, o ->
