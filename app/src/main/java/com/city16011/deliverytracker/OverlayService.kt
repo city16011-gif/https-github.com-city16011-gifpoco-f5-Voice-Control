@@ -181,7 +181,7 @@ class OverlayService : Service() {
         }
         val cashLabel = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(55, 65, 81))
+            setTextColor(Color.rgb(184, 134, 11))
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
