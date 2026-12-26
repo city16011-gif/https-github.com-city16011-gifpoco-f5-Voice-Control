@@ -1738,36 +1738,20 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(4), 0, 0)
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        if (weekTotalIncome >= 0.0) 1f else 2f
-                    )
-                    addView(labelText("當日淨額", 12f, false, "#CBD5E1"))
-                    addView(labelText(
-                        "${dayNet.toInt()} 元",
-                        12f, false, if (dayNet < 0) "#EF4444" else "#CBD5E1"
-                    ).apply {
-                        gravity = Gravity.END
-                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    })
-                })
+                addView(labelText(
+                    "當日淨額：${dayNet.toInt()} 元",
+                    13f, false, if (dayNet < 0) "#EF4444" else "#CBD5E1"
+                ))
                 if (weekTotalIncome >= 0.0) {
                     addView(LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL or Gravity.END
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        addView(labelText("本週總收入", 12f, false, "#38BDF8"))
+                        addView(labelText("本週總收入：", 12f, false, "#38BDF8"))
                         addView(labelText(
                             "${weekTotalIncome.toInt()} 元",
                             12f, false, "#38BDF8"
-                        ).apply {
-                            gravity = Gravity.END
-                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                        })
+                        ))
                     })
                 }
             })
