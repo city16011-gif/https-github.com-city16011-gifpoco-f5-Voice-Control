@@ -42,6 +42,9 @@ class BackupManager(private val context: Context) {
         val payload = JSONObject().apply {
             put("exportedAtMs", System.currentTimeMillis())
             put("settledLawDiffTotal", store.settledLawDiffTotal)
+            val totalIncomeState = store.getCumulativeTotalIncomeBackupState()
+            put("cumulativeTotalIncome", totalIncomeState.first)
+            put("cumulativeTotalIncomeWeekBoundary", totalIncomeState.second)
             val cfg = store.getLawConfig()
             put("lawConfig", JSONObject().apply {
                 put("minHourlyWage", cfg.minHourlyWage)
@@ -185,6 +188,14 @@ class BackupManager(private val context: Context) {
 
         val settledDiff = root.optDouble("settledLawDiffTotal", 0.0)
         store.replaceAllFromRestore(restoredOrders, restoredPeriods, settledDiff)
+        // 舊版備份沒有總收入欄位時保留目前值；新版備份則完整還原金額與週期邊界。
+        if (root.has("cumulativeTotalIncome") && root.has("cumulativeTotalIncomeWeekBoundary")) {
+            val totalIncome = root.optDouble("cumulativeTotalIncome", 0.0)
+            val incomeWeekBoundary = root.optLong("cumulativeTotalIncomeWeekBoundary", 0L)
+            if (incomeWeekBoundary > 0L) {
+                store.restoreCumulativeTotalIncomeBackupState(totalIncome, incomeWeekBoundary)
+            }
+        }
         // 還原時沿用懸浮球原本的當日累計方式：總結算差額扣除當日已完成訂單差額，
         // 作為當日基準，讓懸浮球顯示當日已累積值並繼續加總進行中訂單。
         val uberDay = Calendar.getInstance().apply {
@@ -291,6 +302,16 @@ class BackupManager(private val context: Context) {
             val mergedRoot = JSONObject().apply {
                 put("exportedAtMs", secondRoot.optLong("exportedAtMs", firstRoot.optLong("exportedAtMs", 0L)))
                 put("settledLawDiffTotal", secondRoot.optDouble("settledLawDiffTotal", firstRoot.optDouble("settledLawDiffTotal", 0.0)))
+                val incomeSource = if (
+                    secondRoot.has("cumulativeTotalIncome") &&
+                    secondRoot.has("cumulativeTotalIncomeWeekBoundary")
+                ) secondRoot else firstRoot
+                if (incomeSource.has("cumulativeTotalIncome") &&
+                    incomeSource.has("cumulativeTotalIncomeWeekBoundary")
+                ) {
+                    put("cumulativeTotalIncome", incomeSource.optDouble("cumulativeTotalIncome", 0.0))
+                    put("cumulativeTotalIncomeWeekBoundary", incomeSource.optLong("cumulativeTotalIncomeWeekBoundary", 0L))
+                }
                 put("lawConfig", secondRoot.optJSONObject("lawConfig") ?: firstRoot.optJSONObject("lawConfig") ?: JSONObject())
                 put("orders", JSONArray().apply { orderMap.values.forEach { put(it) } })
                 put("periods", JSONArray().apply { periodMap.values.forEach { put(it) } })
