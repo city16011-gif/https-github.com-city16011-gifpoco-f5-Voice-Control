@@ -1210,7 +1210,7 @@ class MainActivity : AppCompatActivity() {
         fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
-                background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else homePanelBg("#172A3B")
+                background = homePanelBg("#172A3B")
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 if (title.isNotBlank()) {
@@ -1255,7 +1255,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val field = column().apply {
                     gravity = Gravity.CENTER
-                    background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else homePanelBg("#172A3B")
+                    background = homePanelBg("#172A3B")
                     setPadding(dp(8), dp(7), dp(8), dp(7))
                     addView(labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply { gravity = Gravity.CENTER })
                     addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
