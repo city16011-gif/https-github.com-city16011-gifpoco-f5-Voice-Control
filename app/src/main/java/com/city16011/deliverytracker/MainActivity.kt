@@ -709,8 +709,8 @@ class MainActivity : AppCompatActivity() {
         val badgeTotal = DiffEngine.calcTotalLawDiffBadge(store)
 
         val orderSection = column().apply {
-            background = homePanelBg("#101E2C")
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_home_active_orders)?.mutate()
+            setPadding(dp(12), dp(10), dp(12), dp(if (activeOrders.isNotEmpty()) 20 else 10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1044,7 +1044,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = homePanelBg("#101E2C")
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_home_order_create)?.mutate()
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1204,6 +1204,29 @@ class MainActivity : AppCompatActivity() {
         previewCard.addView(topControlRow)
         // 移除主頁「等待截圖」狀態提示，保留截圖辨識資料欄位。
 
+        // 加成文字使用亮金色漸層；只影響文字繪製，不更動欄位資料或尺寸。
+        fun applyBonusGoldGradient(view: TextView) {
+            view.setTextColor(Color.WHITE)
+            view.post {
+                val gradientWidth = view.width.toFloat()
+                    .coerceAtLeast(view.paint.measureText(view.text?.toString().orEmpty()))
+                if (gradientWidth > 0f) {
+                    view.paint.shader = android.graphics.LinearGradient(
+                        0f, 0f, gradientWidth, 0f,
+                        intArrayOf(
+                            Color.parseColor("#FFF8C9"),
+                            Color.parseColor("#FFE36A"),
+                            Color.parseColor("#FFB800"),
+                            Color.parseColor("#FFF2AE")
+                        ),
+                        null,
+                        android.graphics.Shader.TileMode.CLAMP
+                    )
+                    view.invalidate()
+                }
+            }
+        }
+
         // 舊版欄位採自動換行的雙欄格狀排列；只重做外觀，不更動辨識資料。
         fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
             column().apply {
@@ -1212,13 +1235,17 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 if (title.isNotBlank()) {
-                    addView(labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
+                    val titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
                         gravity = Gravity.CENTER
-                    })
+                    }
+                    if (bonus) applyBonusGoldGradient(titleView)
+                    addView(titleView)
                 }
-                addView(labelText(value, 16f, true, if (bonus) "#92400E" else "#F8FAFC").apply {
+                val valueView = labelText(value, 16f, true, if (bonus) "#92400E" else "#F8FAFC").apply {
                     gravity = Gravity.CENTER
-                })
+                }
+                if (bonus) applyBonusGoldGradient(valueView)
+                addView(valueView)
             }
         fun addOcrFieldRow(first: View, second: View? = null) {
             val row = LinearLayout(this).apply {
@@ -1246,7 +1273,8 @@ class MainActivity : AppCompatActivity() {
                     textSize = 16f
                     gravity = Gravity.CENTER
                     setTextColor(Color.parseColor(if (bonus) "#92400E" else "#F8FAFC"))
-                    setHintTextColor(Color.parseColor(if (bonus) "#92400E" else "#64748B"))
+                    setHintTextColor(Color.parseColor(if (bonus) "#FFE08A" else "#64748B"))
+                    if (bonus) applyBonusGoldGradient(this)
                     inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                     setSingleLine(true)
                     backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(if (bonus) "#F59E0B" else "#24B7D0"))
@@ -1255,7 +1283,11 @@ class MainActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER
                     background = homePanelBg("#172A3B")
                     setPadding(dp(8), dp(7), dp(8), dp(7))
-                    addView(labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply { gravity = Gravity.CENTER })
+                    val titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
+                        gravity = Gravity.CENTER
+                    }
+                    if (bonus) applyBonusGoldGradient(titleView)
+                    addView(titleView)
                     addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
                 }
                 return field to input
