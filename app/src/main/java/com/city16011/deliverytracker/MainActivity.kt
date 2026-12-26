@@ -1206,7 +1206,8 @@ class MainActivity : AppCompatActivity() {
 
         // 加成文字使用亮金色漸層；只影響文字繪製，不更動欄位資料或尺寸。
         fun applyBonusGoldGradient(view: TextView) {
-            view.setTextColor(Color.WHITE)
+            // 先設高亮金色作為備援；漸層 shader 正常時會覆蓋成金色漸層。
+            view.setTextColor(Color.parseColor("#FFD54F"))
             view.post {
                 val gradientWidth = view.width.toFloat()
                     .coerceAtLeast(view.paint.measureText(view.text?.toString().orEmpty()))
@@ -1214,10 +1215,10 @@ class MainActivity : AppCompatActivity() {
                     view.paint.shader = android.graphics.LinearGradient(
                         0f, 0f, gradientWidth, 0f,
                         intArrayOf(
-                            Color.parseColor("#FFF8C9"),
-                            Color.parseColor("#FFE36A"),
-                            Color.parseColor("#FFB800"),
-                            Color.parseColor("#FFF2AE")
+                            Color.parseColor("#FFFFD7"),
+                            Color.parseColor("#FFE45C"),
+                            Color.parseColor("#FFB300"),
+                            Color.parseColor("#FFF3B0")
                         ),
                         null,
                         android.graphics.Shader.TileMode.CLAMP
