@@ -2290,10 +2290,20 @@ class MainActivity : AppCompatActivity() {
         requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_card)).mutate()
 
     private fun homeGradientBg(radiusDp: Int) =
-        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_primary)).mutate()
+        requireNotNull(
+            ContextCompat.getDrawable(
+                this,
+                if (radiusDp >= 18) R.drawable.bg_home_primary_pill else R.drawable.bg_home_primary
+            )
+        ).mutate()
 
     private fun homeOutlineBg(radiusDp: Int) =
-        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_outline)).mutate()
+        requireNotNull(
+            ContextCompat.getDrawable(
+                this,
+                if (radiusDp >= 18) R.drawable.bg_home_outline_pill else R.drawable.bg_home_outline
+            )
+        ).mutate()
 
     private fun homeDashedPreviewBg() =
         requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_preview)).mutate()
