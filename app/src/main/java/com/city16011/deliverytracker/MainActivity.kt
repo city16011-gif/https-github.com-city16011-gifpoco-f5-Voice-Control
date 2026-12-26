@@ -1539,6 +1539,9 @@ class MainActivity : AppCompatActivity() {
                         setPadding(0, dp(5), 0, 0)
                     })
                 }
+                if (metric.first == "總收入") {
+                    metricCard.setOnClickListener { showEditTotalIncomeDialog() }
+                }
                 row.addView(metricCard, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
                     if (index > 0) marginStart = dp(6)
                     if (index == 0 && rowMetrics.size == 1) marginEnd = dp(6)
@@ -2025,6 +2028,34 @@ class MainActivity : AppCompatActivity() {
                 store.upsertOrder(order)
                 notifyOverlayRefresh()
                 renderCurrentTab()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showEditTotalIncomeDialog() {
+        val current = store.getCumulativeTotalIncome()
+        val input = EditText(this).apply {
+            hint = "輸入總收入，可輸入負數"
+            inputType = InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_FLAG_SIGNED or
+                InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(if (current % 1.0 == 0.0) current.toLong().toString() else current.toString())
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("手動修改總收入")
+            .setMessage("輸入 UE 目前核對後的總收入數字，支援負數。儲存後後續訂單仍會繼續累計。")
+            .setView(input)
+            .setPositiveButton("儲存") { _, _ ->
+                val amount = input.text.toString().trim().toDoubleOrNull()
+                if (amount == null) {
+                    Toast.makeText(this, "請輸入有效金額", Toast.LENGTH_SHORT).show()
+                } else {
+                    store.setCumulativeTotalIncome(amount)
+                    renderCurrentTab()
+                    Toast.makeText(this, "總收入已更新", Toast.LENGTH_SHORT).show()
+                }
             }
             .setNegativeButton("取消", null)
             .show()
