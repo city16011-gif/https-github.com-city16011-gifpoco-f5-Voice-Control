@@ -660,7 +660,7 @@ class OverlayService : Service() {
                 }
                 val cancel = makeButton("取消", Color.rgb(185, 28, 28)).apply {
                     backgroundTintList = null
-                    background = actionGradient(Color.rgb(239, 83, 80), Color.rgb(183, 28, 28))
+                    background = actionGradient(Color.rgb(239, 83, 80), Color.rgb(185, 28, 28))
                 }
                 val pickup = makeButton(if (order.pickedUpAtMs > 0L) "已取餐" else "待取餐", Color.rgb(180, 83, 9)).apply {
                     backgroundTintList = null
@@ -668,7 +668,7 @@ class OverlayService : Service() {
                 }
                 val deliver = makeButton("送達", Color.rgb(37, 99, 235)).apply {
                     backgroundTintList = null
-                    background = actionGradient(Color.rgb(96, 165, 250), Color.rgb(29, 78, 216))
+                    background = actionGradient(Color.rgb(96, 165, 250), Color.rgb(37, 99, 235))
                 }
                 listOf(cancel, pickup, deliver).forEachIndexed { index, button ->
                     actions.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
