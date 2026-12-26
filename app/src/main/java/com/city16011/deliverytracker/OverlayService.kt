@@ -841,13 +841,16 @@ class OverlayService : Service() {
         val contentHeight = countHeight + labelsHeight + diffHeight
         val bothLabels = hasStack && hasCashOrder
         val extraVerticalSpace = if (bothLabels) dp(9) else dp(14)
-        val ballWidth = if (hasExtraContent) {
-            if (bothLabels) maxOf(contentWidth + dp(26), ballWidthForCount(displayedCount))
-            else maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
+        val hasStatusLabels = hasStack || hasCashOrder
+        val ballWidth = if (hasStatusLabels) {
+            maxOf(contentWidth + dp(26), ballWidthForCount(displayedCount))
+        } else if (hasExtraContent) {
+            maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
         } else ballWidthForCount(displayedCount)
-        val ballHeight = if (hasExtraContent) {
-            if (bothLabels) contentHeight + extraVerticalSpace
-            else maxOf(contentHeight + extraVerticalSpace, ballWidth)
+        val ballHeight = if (hasStatusLabels) {
+            contentHeight + extraVerticalSpace
+        } else if (hasExtraContent) {
+            maxOf(contentHeight + extraVerticalSpace, ballWidth)
         } else ballHeightForCount(displayedCount)
 
         var ballSizeChanged = false
