@@ -604,8 +604,10 @@ object ScreenshotOcrParser {
     }
 
     /**
-     * 回傳頂部徽章分類：true=「新增外送訂單」夾疊單，false=「外送」+「獨享」一般單，
-     * null=徽章未成功辨識，交由主金額／公里／分鐘備援判斷。
+     * 夾疊單只有兩種觸發條件，任一成立即可：
+     * 1. OCR 掃到「新增訂單」
+     * 2. OCR 掃到「+」或全形「＋」
+     * 沒有這兩種標記時，維持一般單辨識與既有欄位備援流程。
      */
     private fun detectTopBadgeOrderType(
         normal: com.google.mlkit.vision.text.Text,
@@ -614,7 +616,7 @@ object ScreenshotOcrParser {
         fun classify(vision: com.google.mlkit.vision.text.Text?): Boolean? {
             if (vision == null) return null
             val text = nonThumbnailOcrText(vision).replace(Regex("\\s+"), "")
-            if (text.contains("新增外送訂單")) return true
+            if (text.contains("新增訂單") || text.contains("+") || text.contains("＋")) return true
             if (text.contains("外送") && text.contains("獨享")) return false
             return null
         }
