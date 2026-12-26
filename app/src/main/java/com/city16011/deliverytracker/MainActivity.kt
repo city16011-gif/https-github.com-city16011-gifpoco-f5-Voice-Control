@@ -247,8 +247,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "找不到這筆已完成訂單", Toast.LENGTH_SHORT).show()
             return
         }
-        Toast.makeText(this, "正在只辨識加成金額...", Toast.LENGTH_SHORT).show()
-        ScreenshotOcrParser.parseBonusAmountFromUri(this, uri) { result ->
+        Toast.makeText(this, "正在只辨識加成金額...", Toast.LENGTH_SHORT).show()        ScreenshotOcrParser.parseBonusAmountFromUri(this, uri) { result ->
             result.onSuccess { amount ->
                 val current = store.getAllOrders().firstOrNull { it.orderId == orderId }
                 if (current == null || !current.isCompleted || current.isCancelled) {
@@ -497,8 +496,7 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putBoolean("gallery_permission_prompted", true).apply()
         if (!granted) {
             galleryPermissionLauncher.launch(permission)
-        }
-    }
+        }    }
 
     private fun requestScreenshotMonitorPermission() {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -545,7 +543,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B1120"))
+            setBackgroundColor(Color.parseColor("#061321"))
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         contentContainer = NestedScrollView(this).apply {
@@ -556,7 +554,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(Color.parseColor("#091A2A"))
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -591,11 +589,9 @@ class MainActivity : AppCompatActivity() {
         private fun updateNavStyles() {
         navButtons.forEachIndexed { idx, btn ->
             val selected = idx == currentTab
-            btn.background = GradientDrawable().apply {
-                cornerRadius = dp(10).toFloat()
-                setColor(Color.parseColor(if (selected) "#2563EB" else "#1E293B"))
-            }
-            btn.setTextColor(Color.parseColor(if (selected) "#FFFFFF" else "#94A3B8"))
+            btn.background = if (selected) homeGradientBg(10) else homeOutlineBg(10)
+            btn.elevation = if (selected) dp(3).toFloat() else 0f
+            btn.setTextColor(Color.parseColor(if (selected) "#FFFFFF" else "#A9C7D4"))
         }
     }
 
@@ -711,7 +707,7 @@ class MainActivity : AppCompatActivity() {
         val badgeTotal = DiffEngine.calcTotalLawDiffBadge(store)
 
         val orderSection = column().apply {
-            background = panelBg("#0F172A", "#334155")
+            background = homePanelBg("#101E2C")
             setPadding(dp(12), dp(10), dp(12), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -727,7 +723,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
         orderTitleRow.addView(labelText("${activeOrders.size} 筆", 12f, true, "#CBD5E1").apply {
-            background = panelBg("#1E293B", "#475569")
+            background = homePanelBg("#14283A")
             setPadding(dp(8), dp(4), dp(8), dp(4))
         })
         orderTitleRow.isClickable = true
@@ -747,8 +743,7 @@ class MainActivity : AppCompatActivity() {
         fun lawDiffText(order: DeliveryOrder, groupOrderCount: Int = 1): String {
             val diff = DiffEngine.calcOrderLawDiff(order, config, groupOrderCount = groupOrderCount)
             return "專法差額 ${String.format(Locale.TAIWAN, "%.0f", diff)}"
-        }
-        fun addOrderActions(target: LinearLayout, order: DeliveryOrder, stackedChild: Boolean) {
+        }        fun addOrderActions(target: LinearLayout, order: DeliveryOrder, stackedChild: Boolean) {
             val picked = order.pickedUpAtMs > 0L
             val actions = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -812,10 +807,7 @@ class MainActivity : AppCompatActivity() {
             }
             val isStackGroup = groupOrders.size >= 2
             val groupCard = column().apply {
-                background = panelBg(
-                    if (isStackGroup) "#0B1220" else "#111827",
-                    if (isStackGroup) "#D97706" else "#475569"
-                )
+                background = homePanelBg(if (isStackGroup) "#17283A" else "#101E2C")
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -867,7 +859,7 @@ class MainActivity : AppCompatActivity() {
             groupOrders.forEachIndexed { index, order ->
                 val orderCard = if (isStackGroup) {
                     column().apply {
-                        background = panelBg("#142234", "#334155")
+                        background = homePanelBg("#17293A")
                         setPadding(dp(10), dp(8), dp(10), dp(8))
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -901,7 +893,7 @@ class MainActivity : AppCompatActivity() {
                 })
                 if (!isStackGroup) {
                     firstRow.addView(labelText("獨立單", 11f, true, "#CBD5E1").apply {
-                        background = panelBg("#1E293B", "#475569")
+                        background = homePanelBg("#14283A")
                         setPadding(dp(6), dp(3), dp(6), dp(3))
                     })
                 }
@@ -997,8 +989,7 @@ class MainActivity : AppCompatActivity() {
                                 screenshotSwapModeEnabled = false
                                 Toast.makeText(
                                     this,
-                                    if (swapped) "兩筆訂單截圖已互換"
-                                    else "互換略過：兩筆訂單都必須有有效截圖",
+                                    if (swapped) "兩筆訂單截圖已互換"                                    else "互換略過：兩筆訂單都必須有有效截圖",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -1049,7 +1040,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = panelBg("#111827", "#334155")
+            background = homePanelBg("#101E2C")
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1067,6 +1058,8 @@ class MainActivity : AppCompatActivity() {
         actionRow.addView(actionButton("監聽新截圖") {
             requestScreenshotMonitorPermission()
         }.apply {
+            background = homeGradientBg(8)
+            elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
             minWidth = 0
             minimumWidth = 0
@@ -1077,6 +1070,8 @@ class MainActivity : AppCompatActivity() {
             // 優先讀取相簿中最新的完整原始截圖；沒有可用原圖時才開啟相簿選圖。
             processLatestScreenshot()
         }.apply {
+            background = homeOutlineBg(8)
+            setTextColor(Color.parseColor("#B8DCE7"))
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
             minWidth = 0
             minimumWidth = 0
@@ -1096,16 +1091,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(2), dp(8), dp(2), dp(8))
             textSize = 11f
             setTextColor(Color.parseColor(if (hasStackedOrders) "#FFFFFF" else "#64748B"))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(Color.parseColor(
-                    when {
-                        !hasStackedOrders -> "#1E293B"
-                        screenshotSwapModeEnabled -> "#D97706"
-                        else -> "#1D4ED8"
-                    }
-                ))
+            background = if (screenshotSwapModeEnabled && hasStackedOrders) {
+                homeGradientBg(8)
+            } else {
+                homeOutlineBg(8)
             }
+            elevation = if (screenshotSwapModeEnabled && hasStackedOrders) dp(2).toFloat() else 0f
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
         })
 
@@ -1127,7 +1118,7 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = panelBg("#070A10", "#334155")
+                background = homePanelBg("#07111D")
             }
             homePreviewImageView = previewImage
             previewCard.addView(previewImage)
@@ -1141,7 +1132,10 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = panelBg("#070A10", "#334155")
+                background = android.graphics.drawable.InsetDrawable(
+                    homeDashedPreviewBg(),
+                    dp(10), dp(10), dp(10), dp(10)
+                )
             })
         }
 
@@ -1167,9 +1161,8 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
-            background = GradientDrawable().apply {
+            background = homePanelBg("#102235").apply {
                 cornerRadius = dp(22).toFloat()
-                setColor(Color.parseColor("#1E293B"))
             }
             setPadding(dp(3), dp(3), dp(3), dp(3))
         }
@@ -1181,15 +1174,13 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(8), 0, dp(8), 0)
             minHeight = 0
             minWidth = 0
-            background = GradientDrawable().apply {
-                cornerRadius = dp(19).toFloat()
-                setColor(Color.parseColor(
-                    if (isYouliMode == youli) {
-                        if (youli) "#16A34A" else "#2563EB"
-                    } else "#00000000"
-                ))
+            background = if (isYouliMode == youli) {
+                homeGradientBg(19)
+            } else {
+                homeOutlineBg(19)
             }
-            setTextColor(Color.WHITE)
+            elevation = if (isYouliMode == youli) dp(2).toFloat() else 0f
+            setTextColor(Color.parseColor(if (isYouliMode == youli) "#FFFFFF" else "#A9C7D4"))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             setOnClickListener {
                 isYouliMode = youli
@@ -1215,7 +1206,7 @@ class MainActivity : AppCompatActivity() {
         fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
-                background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else panelBg("#1F2937", "#334155")
+                background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else homePanelBg("#172A3B")
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 if (title.isNotBlank()) {
@@ -1247,8 +1238,7 @@ class MainActivity : AppCompatActivity() {
             previewCard.addView(row)
         }
         if (isYouliMode) {
-            fun createManualInputField(title: String, hint: String, bonus: Boolean = false): Pair<LinearLayout, EditText> {
-                val input = EditText(this).apply {
+            fun createManualInputField(title: String, hint: String, bonus: Boolean = false): Pair<LinearLayout, EditText> {                val input = EditText(this).apply {
                     this.hint = hint
                     textSize = 16f
                     gravity = Gravity.CENTER
@@ -1256,11 +1246,11 @@ class MainActivity : AppCompatActivity() {
                     setHintTextColor(Color.parseColor(if (bonus) "#92400E" else "#64748B"))
                     inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                     setSingleLine(true)
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(if (bonus) "#F59E0B" else "#64748B"))
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(if (bonus) "#F59E0B" else "#24B7D0"))
                 }
                 val field = column().apply {
                     gravity = Gravity.CENTER
-                    background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else panelBg("#1F2937", "#334155")
+                    background = if (bonus) panelBg("#FEF3C7", "#F59E0B") else homePanelBg("#172A3B")
                     setPadding(dp(8), dp(7), dp(8), dp(7))
                     addView(labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply { gravity = Gravity.CENTER })
                     addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)))
@@ -1341,7 +1331,7 @@ class MainActivity : AppCompatActivity() {
         if (homeHasCashField) {
             val cashField = column().apply {
                 gravity = Gravity.CENTER
-                background = panelBg("#1F2937", "#D97706")
+                background = homePanelBg("#172A3B")
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("收取現金", 14f, false, "#FBBF24").apply { gravity = Gravity.CENTER })
@@ -1497,8 +1487,7 @@ class MainActivity : AppCompatActivity() {
             "收入總額" to "$" + totalLegalIncome.toInt(),
             "收取現金" to "$" + stats.cashCollected.toInt(),
             "總收入" to "$" + netIncome.toInt(),
-            "實際均時薪" to "$" + averageHourly.toInt() + " /時",
-            "平均收入" to "$" + averageFare.toInt() + " /單",
+            "實際均時薪" to "$" + averageHourly.toInt() + " /時",            "平均收入" to "$" + averageFare.toInt() + " /單",
             "完成里程" to String.format(Locale.TAIWAN, "%.1f km", stats.totalKm),
             "平均每公里" to "$" + averagePerKm.toInt() + " /km",
             "接單總時間" to totalWorkTimeText
@@ -1747,8 +1736,7 @@ class MainActivity : AppCompatActivity() {
                 pendingBonusOrderId = o.orderId
                 bonusScreenshotPickerLauncher.launch("image/*")
             }.apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                layoutParams = LinearLayout.LayoutParams(                    ViewGroup.LayoutParams.WRAP_CONTENT,
                     dp(44)
                 ).apply { marginStart = dp(8) }
                 textSize = 12f
@@ -1997,8 +1985,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showManualAddOrderDialog() {
         val container = column().apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        val storeInput = EditText(this).apply { hint = "店家名稱（含 + 自動歸夾疊單）" }
-        val fareInput = EditText(this).apply {
+        val storeInput = EditText(this).apply { hint = "店家名稱（含 + 自動歸夾疊單）" }        val fareInput = EditText(this).apply {
             hint = "訂單資費"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
@@ -2247,8 +2234,7 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
             lp.bottomMargin = dp(8)
-            layoutParams = lp
-            addView(TextView(this@MainActivity).apply {
+            layoutParams = lp            addView(TextView(this@MainActivity).apply {
                 text = title
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
@@ -2289,6 +2275,32 @@ class MainActivity : AppCompatActivity() {
         cornerRadius = dp(10).toFloat()
         setColor(Color.parseColor(fillHex))
         setStroke(dp(1), Color.parseColor(strokeHex))
+    }
+
+    private fun homePanelBg(fillHex: String) = GradientDrawable().apply {
+        cornerRadius = dp(10).toFloat()
+        setColor(Color.parseColor(fillHex))
+        setStroke(dp(1), Color.parseColor("#247A96"))
+    }
+
+    private fun homeGradientBg(radiusDp: Int) = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(Color.parseColor("#176BFA"), Color.parseColor("#00BFD2"))
+    ).apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setStroke(dp(1), Color.parseColor("#35D5E8"))
+    }
+
+    private fun homeOutlineBg(radiusDp: Int) = GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(Color.parseColor("#102235"))
+        setStroke(dp(1), Color.parseColor("#267F9D"))
+    }
+
+    private fun homeDashedPreviewBg() = GradientDrawable().apply {
+        cornerRadius = dp(8).toFloat()
+        setColor(Color.parseColor("#07111D"))
+        setStroke(dp(1), Color.parseColor("#36BFD7"), dp(5).toFloat(), dp(4).toFloat())
     }
 
     private fun todayKey(): String =
