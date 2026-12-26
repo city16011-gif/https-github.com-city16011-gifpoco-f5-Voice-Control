@@ -658,9 +658,18 @@ class OverlayService : Service() {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(6), 0, dp(2))
                 }
-                val cancel = makeButton("取消", Color.rgb(185, 28, 28))
-                val pickup = makeButton(if (order.pickedUpAtMs > 0L) "已取餐" else "待取餐", Color.rgb(180, 83, 9))
-                val deliver = makeButton("送達", Color.rgb(37, 99, 235))
+                val cancel = makeButton("取消", Color.rgb(185, 28, 28)).apply {
+                    backgroundTintList = null
+                    background = actionGradient(Color.rgb(239, 83, 80), Color.rgb(183, 28, 28))
+                }
+                val pickup = makeButton(if (order.pickedUpAtMs > 0L) "已取餐" else "待取餐", Color.rgb(180, 83, 9)).apply {
+                    backgroundTintList = null
+                    background = actionGradient(Color.rgb(255, 183, 77), Color.rgb(180, 83, 9))
+                }
+                val deliver = makeButton("送達", Color.rgb(37, 99, 235)).apply {
+                    backgroundTintList = null
+                    background = actionGradient(Color.rgb(96, 165, 250), Color.rgb(29, 78, 216))
+                }
                 listOf(cancel, pickup, deliver).forEachIndexed { index, button ->
                     actions.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                         if (index > 0) marginStart = dp(4)
@@ -1019,6 +1028,14 @@ class OverlayService : Service() {
             textSize = 11f
             setPadding(dp(6), dp(3), dp(6), dp(3))
             background = rounded(color, color, 10)
+        }
+
+    private fun actionGradient(startColor: Int, endColor: Int): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(startColor, endColor)
+        ).apply {
+            cornerRadius = dp(4).toFloat()
         }
 
     private fun makeButton(text: String, color: Int): Button =
