@@ -79,6 +79,95 @@ private object DashboardTheme {
     )
 }
 
+
+private object ExactUiTheme {
+    val bgDark = Color.parseColor("#0B0F17")
+    val surfaceDark = Color.parseColor("#111722")
+    val surfaceCard = Color.parseColor("#141B26")
+    val amberBright = Color.parseColor("#FBBF24")
+    val amberStroke = Color.parseColor("#D97706")
+    val amberSoftStroke = Color.parseColor("#55F59E0B")
+    val borderSubtle = Color.parseColor("#2A3548")
+    val ctaStart = Color.parseColor("#FF5A36")
+    val ctaMid = Color.parseColor("#F59E0B")
+    val ctaEnd = Color.parseColor("#D97706")
+    val warnBg = Color.parseColor("#2A1519")
+    val warnBorder = Color.parseColor("#7F1D1D")
+    val settleBg = Color.parseColor("#0E2229")
+    val settleBorder = Color.parseColor("#1E4E5F")
+    val textWhite = Color.parseColor("#F8FAFC")
+    val textSlate = Color.parseColor("#94A3B8")
+}
+
+private fun makeCtaPillDrawable(radiusDp: Int = 12) = GradientDrawable(
+    GradientDrawable.Orientation.LEFT_RIGHT,
+    intArrayOf(ExactUiTheme.ctaStart, ExactUiTheme.ctaMid, ExactUiTheme.ctaEnd)
+).apply {
+    cornerRadius = dp(radiusDp).toFloat()
+    setStroke(dp(1), ExactUiTheme.amberBright)
+}
+
+private fun makeGhostActionDrawable(radiusDp: Int = 12) = GradientDrawable(
+    GradientDrawable.Orientation.TOP_BOTTOM,
+    intArrayOf(ExactUiTheme.surfaceCard, ExactUiTheme.surfaceDark)
+).apply {
+    cornerRadius = dp(radiusDp).toFloat()
+    setStroke(dp(1), ExactUiTheme.borderSubtle)
+}
+
+private fun makePreviewFrameDrawable() = android.graphics.drawable.LayerDrawable(arrayOf(
+    GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(16).toFloat()
+        setColor(Color.parseColor("#14120E"))
+        setStroke(dp(2), ExactUiTheme.amberStroke)
+    },
+    object : android.graphics.drawable.Drawable() {
+        private val cornerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = ExactUiTheme.amberBright
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            strokeCap = android.graphics.Paint.Cap.SQUARE
+        }
+        override fun draw(canvas: android.graphics.Canvas) {
+            val b = bounds
+            val inset = dp(7).toFloat()
+            val length = dp(15).toFloat()
+            val l = b.left + inset
+            val t = b.top + inset
+            val r = b.right - inset
+            val bottom = b.bottom - inset
+            canvas.drawLine(l, t, l + length, t, cornerPaint)
+            canvas.drawLine(l, t, l, t + length, cornerPaint)
+            canvas.drawLine(r - length, t, r, t, cornerPaint)
+            canvas.drawLine(r, t, r, t + length, cornerPaint)
+            canvas.drawLine(l, bottom, l + length, bottom, cornerPaint)
+            canvas.drawLine(l, bottom - length, l, bottom, cornerPaint)
+            canvas.drawLine(r - length, bottom, r, bottom, cornerPaint)
+            canvas.drawLine(r, bottom - length, r, bottom, cornerPaint)
+        }
+        override fun setAlpha(alpha: Int) { cornerPaint.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { cornerPaint.colorFilter = colorFilter }
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+)).apply {
+    setLayerInset(1, dp(4), dp(4), dp(4), dp(4))
+}
+
+private fun makeMetricTileDrawable(highlighted: Boolean) = GradientDrawable().apply {
+    shape = GradientDrawable.RECTANGLE
+    cornerRadius = dp(12).toFloat()
+    setColor(if (highlighted) Color.parseColor("#1A1814") else ExactUiTheme.surfaceCard)
+    setStroke(dp(if (highlighted) 2 else 1),
+        if (highlighted) ExactUiTheme.amberBright else ExactUiTheme.borderSubtle)
+}
+
+private fun makeCountBadgeDrawable() = GradientDrawable().apply {
+    cornerRadius = dp(999).toFloat()
+    setColor(ExactUiTheme.surfaceDark)
+    setStroke(dp(1), ExactUiTheme.amberStroke)
+}
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var store: OrderStore
@@ -588,7 +677,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = makeScreenBgDrawable()
+            background = GradientDrawable().apply { setColor(ExactUiTheme.bgDark) }
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -738,7 +827,7 @@ class MainActivity : AppCompatActivity() {
         val badgeTotal = DiffEngine.calcTotalLawDiffBadge(store)
 
         val orderSection = column().apply {
-            background = makeCardDrawable()
+            background = makeGhostActionDrawable(12)
             setPadding(dp(12), dp(10), dp(12), dp(if (activeOrders.isNotEmpty()) 20 else 10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -754,7 +843,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
         orderTitleRow.addView(labelText("${activeOrders.size} 筆", 12f, true, "#FBBF24").apply {
-            background = makeSlotDrawable()
+            background = makeCountBadgeDrawable()
             setPadding(dp(8), dp(4), dp(8), dp(4))
         })
         orderTitleRow.isClickable = true
@@ -762,6 +851,14 @@ class MainActivity : AppCompatActivity() {
         orderTitleRow.setOnClickListener {
             activeOrdersExpanded = !activeOrdersExpanded
             renderCurrentTab()
+        }
+        orderTitleRow.background = android.graphics.drawable.LayerDrawable(arrayOf(
+            GradientDrawable().apply { setColor(Color.TRANSPARENT) },
+            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(ExactUiTheme.amberStroke, Color.TRANSPARENT))
+        )).apply {
+            setLayerGravity(1, Gravity.BOTTOM)
+            setLayerSize(1, -1, dp(1))
         }
         orderSection.addView(orderTitleRow)
 
@@ -1129,7 +1226,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = makeCardDrawable()
+            background = makeGhostActionDrawable(12)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1147,7 +1244,7 @@ class MainActivity : AppCompatActivity() {
         actionRow.addView(actionButton("監聽新截圖") {
             requestScreenshotMonitorPermission()
         }.apply {
-            background = homeGradientBg(8)
+            background = makeCtaPillDrawable(12)
             elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
             minWidth = 0
@@ -1159,7 +1256,7 @@ class MainActivity : AppCompatActivity() {
             // 優先讀取相簿中最新的完整原始截圖；沒有可用原圖時才開啟相簿選圖。
             processLatestScreenshot()
         }.apply {
-            background = homeOutlineBg(8)
+            background = makeGhostActionDrawable(12)
             setTextColor(Color.parseColor("#B8DCE7"))
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
             minWidth = 0
@@ -1207,7 +1304,7 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = makeSlotDrawable()
+                background = makePreviewFrameDrawable()
             }
             homePreviewImageView = previewImage
             previewCard.addView(previewImage)
@@ -1221,10 +1318,12 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = android.graphics.drawable.InsetDrawable(
-                    makeDashedPreviewDrawable(),
-                    dp(10), dp(10), dp(10), dp(10)
-                )
+                background = android.graphics.drawable.LayerDrawable(arrayOf(
+                    makePreviewFrameDrawable(),
+                    android.graphics.drawable.InsetDrawable(
+                        makeDashedPreviewDrawable(), dp(10), dp(10), dp(10), dp(10)
+                    )
+                ))
             })
         }
 
@@ -1250,7 +1349,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
-            background = homeOutlineBg(22)
+            background = makeGhostActionDrawable(999)
             setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         fun modeButton(title: String, youli: Boolean): Button = Button(this).apply {
@@ -1261,13 +1360,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(8), 0, dp(8), 0)
             minHeight = 0
             minWidth = 0
-            background = if (isYouliMode == youli) {
-                homeGradientBg(19)
-            } else {
-                homeOutlineBg(19)
+            background = if (isYouliMode == youli) makeCtaPillDrawable(999) else GradientDrawable().apply {
+                cornerRadius = dp(999).toFloat()
+                setColor(ExactUiTheme.surfaceDark)
             }
             elevation = if (isYouliMode == youli) dp(2).toFloat() else 0f
-            setTextColor(Color.parseColor(if (isYouliMode == youli) "#FFFFFF" else "#A9C7D4"))
+            setTextColor(if (isYouliMode == youli) ExactUiTheme.textWhite else ExactUiTheme.textSlate)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             setOnClickListener {
                 isYouliMode = youli
@@ -1317,7 +1415,7 @@ class MainActivity : AppCompatActivity() {
         fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
-                background = makeSlotDrawable()
+                background = makeMetricTileDrawable(title == "總額")
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 if (title.isNotBlank()) {
@@ -1443,11 +1541,11 @@ class MainActivity : AppCompatActivity() {
             val homeBonusText = ocrBonusText.ifBlank {
                 displayOcrOrder?.bonusAmount?.takeIf { it in 0.0..99.0 }?.let { "${it.toInt()}" }.orEmpty()
             }.let { value -> value }
-            addOcrFieldRow(createOcrField("", homeFareText), createOcrField("", homeKmText))
-            val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
+            addOcrFieldRow(createOcrField("總額", homeFareText), createOcrField("公里", homeKmText))
+            val bonusField = createOcrField("加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
-            addOcrFieldRow(createOcrField("", homeMinutesText), bonusField)
+            addOcrFieldRow(bonusField, createOcrField("預估", homeMinutesText))
         }
         if (homeHasCashField) {
             val cashField = column().apply {
@@ -2478,20 +2576,25 @@ class MainActivity : AppCompatActivity() {
 
     private fun makeDashedPreviewDrawable() = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(14).toFloat()
-        setColor(DashboardTheme.cardBottom)
-        setStroke(
-            dp(1).coerceAtLeast(2),
-            DashboardTheme.dashedStroke,
-            dp(6).toFloat(),
-            dp(4).toFloat()
-        )
+        cornerRadius = dp(12).toFloat()
+        setColor(Color.parseColor("#14120E"))
+        setStroke(dp(2), ExactUiTheme.amberBright, dp(6).toFloat(), dp(4).toFloat())
     }
 
     private fun applyTabState(button: TextView, selected: Boolean) {
-        button.background = if (selected) makeActiveButtonDrawable(12) else makeInactiveButtonDrawable(12)
+        button.background = if (selected) {
+            android.graphics.drawable.LayerDrawable(arrayOf(
+                GradientDrawable().apply { setColor(ExactUiTheme.bgDark) },
+                GradientDrawable().apply { setColor(ExactUiTheme.ctaMid) }
+            )).apply {
+                setLayerGravity(1, Gravity.TOP)
+                setLayerSize(1, -1, dp(2))
+            }
+        } else {
+            GradientDrawable().apply { setColor(ExactUiTheme.bgDark) }
+        }
         button.paint.shader = null
-        button.setTextColor(if (selected) DashboardTheme.textPrimary else DashboardTheme.textMuted)
+        button.setTextColor(if (selected) ExactUiTheme.amberBright else ExactUiTheme.textSlate)
     }
 
     private fun homePanelBg(fillHex: String) =
