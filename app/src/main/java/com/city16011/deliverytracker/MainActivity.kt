@@ -49,6 +49,36 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
+private object DashboardTheme {
+    val bgTop = Color.parseColor("#0B0F17")
+    val bgMid = Color.parseColor("#0D121D")
+    val bgBottom = Color.parseColor("#0E1420")
+    val cardTop = Color.parseColor("#151E2C")
+    val cardBottom = Color.parseColor("#101722")
+    val cardStroke = Color.parseColor("#66F59E0B")
+    val slotTop = Color.parseColor("#121A27")
+    val slotBottom = Color.parseColor("#0E141E")
+    val slotStroke = Color.parseColor("#55D97706")
+    val activeStart = Color.parseColor("#D97706")
+    val activeMid = Color.parseColor("#EA580C")
+    val activeEnd = Color.parseColor("#B45309")
+    val activeStroke = Color.parseColor("#FBBF24")
+    val inactiveTop = Color.parseColor("#16202F")
+    val inactiveBottom = Color.parseColor("#111824")
+    val inactiveStroke = Color.parseColor("#3394A3B8")
+    val dashedStroke = Color.parseColor("#88F59E0B")
+    val textPrimary = Color.parseColor("#F8FAFC")
+    val textMuted = Color.parseColor("#94A3B8")
+    val textDisabled = Color.parseColor("#64748B")
+    val goldFallback = Color.parseColor("#FFD54F")
+    val bonusGradientColors = intArrayOf(
+        Color.parseColor("#FFFFD7"),
+        Color.parseColor("#FFE45C"),
+        Color.parseColor("#FFB300"),
+        Color.parseColor("#FFF3B0")
+    )
+}
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var store: OrderStore
@@ -547,7 +577,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = makeBgGradient()
+            background = makeScreenBgDrawable()
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         contentContainer = NestedScrollView(this).apply {
@@ -558,7 +588,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = makeBgGradient()
+            background = makeScreenBgDrawable()
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -1261,7 +1291,7 @@ class MainActivity : AppCompatActivity() {
 
         // 加成文字使用亮金色漸層；只影響文字繪製，不更動欄位資料或尺寸。
         fun applyBonusGoldGradient(view: TextView) {
-            view.setTextColor(Color.parseColor("#FFD54F"))
+            view.setTextColor(DashboardTheme.goldFallback)
             fun updateShader() {
                 val textWidth = view.paint.measureText(view.text?.toString().orEmpty())
                 val width = maxOf(view.width.toFloat() - view.paddingLeft - view.paddingRight, textWidth)
@@ -1269,10 +1299,10 @@ class MainActivity : AppCompatActivity() {
                     view.paint.shader = android.graphics.LinearGradient(
                         0f, 0f, width, 0f,
                         intArrayOf(
-                            Color.parseColor("#FFFFD7"),
-                            Color.parseColor("#FFE45C"),
-                            Color.parseColor("#FFB300"),
-                            Color.parseColor("#FFF3B0")
+                            DashboardTheme.bonusGradientColors[0],
+                            DashboardTheme.bonusGradientColors[1],
+                            DashboardTheme.bonusGradientColors[2],
+                            DashboardTheme.bonusGradientColors[3]
                         ),
                         null,
                         android.graphics.Shader.TileMode.CLAMP
@@ -1601,7 +1631,7 @@ class MainActivity : AppCompatActivity() {
                 val metricCard = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    background = if (metric.first == "加成收入") panelBg("#FEF3C7", "#F59E0B") else panelBg("#111827", "#334155")
+                    background = makeSlotDrawable()
                     setPadding(dp(12), dp(10), dp(12), dp(10))
                     addView(TextView(this@MainActivity).apply {
                         text = metric.first
@@ -1752,7 +1782,7 @@ class MainActivity : AppCompatActivity() {
 
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = panelBg("#111827", "#1E293B")
+            background = makeCardDrawable()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1796,7 +1826,7 @@ class MainActivity : AppCompatActivity() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = panelBg("#111827", "#334155")
+                background = makeSlotDrawable()
                 setPadding(dp(10), dp(9), dp(10), dp(9))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2263,14 +2293,14 @@ class MainActivity : AppCompatActivity() {
             text = "APP 應得金額：$" + appLawAmount.toInt()
             textSize = 15f
             setTextColor(Color.parseColor("#F8FAFC"))
-            background = panelBg("#111827", "#334155")
+            background = makeSlotDrawable()
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val compareView = TextView(this).apply {
             text = "金額誤差：請輸入 UE 實際給付金額"
             textSize = 15f
             setTextColor(Color.parseColor("#F59E0B"))
-            background = panelBg("#111827", "#334155")
+            background = makeSlotDrawable()
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         uePaidInput.addTextChangedListener(object : android.text.TextWatcher {
@@ -2340,7 +2370,7 @@ class MainActivity : AppCompatActivity() {
     private fun card(title: String, subtitle: String, accentColor: Int): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = panelBg("#111827", "#1E293B")
+            background = makeCardDrawable()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2377,11 +2407,8 @@ class MainActivity : AppCompatActivity() {
         textSize = 13f
         typeface = Typeface.DEFAULT_BOLD
         isAllCaps = false
-        setTextColor(Color.WHITE)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(Color.parseColor("#1D4ED8"))
-        }
+        setTextColor(DashboardTheme.textPrimary)
+        background = makeInactiveButtonDrawable(8)
         setOnClickListener { onClick() }
     }
 
@@ -2391,59 +2418,59 @@ class MainActivity : AppCompatActivity() {
         setStroke(dp(1), Color.parseColor(strokeHex))
     }
 
-    // 主頁與底部導覽列共用的深藍黑／琥珀色動態樣式。
-    private fun makeBgGradient() = GradientDrawable(
+    private fun makeScreenBgDrawable() = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.parseColor("#0B0F17"), Color.parseColor("#0D121D"), Color.parseColor("#0E1420"))
+        intArrayOf(DashboardTheme.bgTop, DashboardTheme.bgMid, DashboardTheme.bgBottom)
     )
 
     private fun makeCardDrawable() = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.parseColor("#151E2C"), Color.parseColor("#101722"))
+        intArrayOf(DashboardTheme.cardTop, DashboardTheme.cardBottom)
     ).apply {
         cornerRadius = dp(14).toFloat()
-        setStroke(dp(1), Color.parseColor("#66F59E0B"))
+        setStroke(dp(1), DashboardTheme.cardStroke)
     }
 
     private fun makeSlotDrawable() = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.parseColor("#121A27"), Color.parseColor("#0E141E"))
+        intArrayOf(DashboardTheme.slotTop, DashboardTheme.slotBottom)
     ).apply {
         cornerRadius = dp(12).toFloat()
-        setStroke(dp(1), Color.parseColor("#55D97706"))
+        setStroke(dp(1), DashboardTheme.slotStroke)
+    }
+
+    private fun makeActiveButtonDrawable(radiusDp: Int = 12) = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(DashboardTheme.activeStart, DashboardTheme.activeMid, DashboardTheme.activeEnd)
+    ).apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setStroke(dp(1), DashboardTheme.activeStroke)
+    }
+
+    private fun makeInactiveButtonDrawable(radiusDp: Int = 12) = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(DashboardTheme.inactiveTop, DashboardTheme.inactiveBottom)
+    ).apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setStroke(dp(1), DashboardTheme.inactiveStroke)
     }
 
     private fun makeDashedPreviewDrawable() = GradientDrawable().apply {
-        gradientType = GradientDrawable.RADIAL_GRADIENT
-        gradientRadius = dp(260).toFloat()
-        setGradientCenter(0.5f, 0.5f)
-        colors = intArrayOf(Color.parseColor("#1E2024"), Color.parseColor("#0E131C"))
+        shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(14).toFloat()
-        setStroke((1.2f * resources.displayMetrics.density).toInt().coerceAtLeast(1),
-            Color.parseColor("#88F59E0B"), dp(6).toFloat(), dp(5).toFloat())
+        setColor(DashboardTheme.cardBottom)
+        setStroke(
+            dp(1).coerceAtLeast(2),
+            DashboardTheme.dashedStroke,
+            dp(6).toFloat(),
+            dp(4).toFloat()
+        )
     }
 
-    private fun makeActiveButtonDrawable() = GradientDrawable(
-        GradientDrawable.Orientation.LEFT_RIGHT,
-        intArrayOf(Color.parseColor("#D97706"), Color.parseColor("#EA580C"), Color.parseColor("#B45309"))
-    ).apply {
-        cornerRadius = dp(12).toFloat()
-        setStroke(dp(1), Color.parseColor("#FBBF24"))
-    }
-
-    private fun makeInactiveButtonDrawable() = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.parseColor("#16202F"), Color.parseColor("#111824"))
-    ).apply {
-        cornerRadius = dp(12).toFloat()
-        setStroke(dp(1), Color.parseColor("#3394A3B8"))
-    }
-
-    private fun applyTabState(button: Button, selected: Boolean) {
-        button.background = if (selected) makeActiveButtonDrawable() else makeInactiveButtonDrawable()
-        button.elevation = if (selected) dp(3).toFloat() else 0f
-        button.setTextColor(Color.WHITE)
-        button.typeface = Typeface.DEFAULT_BOLD
+    private fun applyTabState(button: TextView, selected: Boolean) {
+        button.background = if (selected) makeActiveButtonDrawable(12) else makeInactiveButtonDrawable(12)
+        button.paint.shader = null
+        button.setTextColor(if (selected) DashboardTheme.textPrimary else DashboardTheme.textMuted)
     }
 
     private fun homePanelBg(fillHex: String) =
