@@ -225,7 +225,7 @@ class OverlayService : Service() {
 
         val diffBadge = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 170, 0))
+            setTextColor(Color.rgb(255, 229, 138))
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
@@ -829,7 +829,7 @@ class OverlayService : Service() {
         val badgeValue = if (total > 0) "+\$" + total else ""
         bubbleDiffBadge?.let {
             if (it.text.toString() != badgeValue) it.text = badgeValue
-            it.setTextColor(Color.rgb(255, 170, 0))
+            it.setTextColor(Color.rgb(255, 229, 138))
             it.tag = total > 0
             it.visibility = if (total > 0 && !expanded) View.VISIBLE else View.GONE
         }
