@@ -9,6 +9,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
@@ -559,18 +561,26 @@ class OverlayService : Service() {
                 val expectedRemainder = expectedSeconds % 60L
                 card.addView(TextView(this).apply {
                     text = "預計 ${expectedMinutes}分${String.format(Locale.TAIWAN, "%02d", expectedRemainder)}秒跳差額"
-                    setTextColor(Color.rgb(255, 215, 80))
+                    setTextColor(Color.WHITE)
                     textSize = 13f
                     typeface = Typeface.DEFAULT_BOLD
-                    background = GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(
-                            Color.parseColor("#FFE53935"),
-                            Color.parseColor("#FFE53935"),
-                            Color.parseColor("#00E53935")
-                        )
-                    ).apply { cornerRadius = dp(6).toFloat() }
-                    setPadding(dp(6), dp(3), dp(6), dp(3))
+                    background = null
+                    setPadding(0, 0, 0, 0)
+                    addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                        if (view.width > 0 && view.height > 0) {
+                            (view as TextView).paint.shader = LinearGradient(
+                                0f, 0f, view.width.toFloat(), view.height.toFloat(),
+                                intArrayOf(
+                                    Color.parseColor("#FFE53935"),
+                                    Color.parseColor("#FFE53935"),
+                                    Color.parseColor("#00E53935")
+                                ),
+                                floatArrayOf(0f, 0.5f, 1f),
+                                Shader.TileMode.CLAMP
+                            )
+                            view.invalidate()
+                        }
+                    }
                 })
                 val lawDiff = DiffEngine.calcOrderLawDiff(
                     order,
