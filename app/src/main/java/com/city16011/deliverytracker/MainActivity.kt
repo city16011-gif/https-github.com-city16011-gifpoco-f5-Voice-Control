@@ -1225,8 +1225,8 @@ class MainActivity : AppCompatActivity() {
             glowPaint.alpha = alpha
             outerBorderPaint.alpha = alpha
             bracketPaint.alpha = alpha
-            innerHighlightPaint.alpha = (alpha * 0.7f).toInt()
-            dashedRectPaint.alpha = (alpha * 0.7f).toInt()
+            innerHighlightPaint.alpha = alpha
+            dashedRectPaint.alpha = alpha
         }
 
         override fun setColorFilter(cf: ColorFilter?) {
