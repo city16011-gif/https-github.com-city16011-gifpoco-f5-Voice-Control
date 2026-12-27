@@ -1156,16 +1156,12 @@ class MainActivity : AppCompatActivity() {
             strokeJoin = Paint.Join.ROUND
             color = Color.parseColor("#38BDF8")
         }
-        private val innerHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dp(1f).toFloat()
-            color = Color.parseColor("#B3E0F2FE")
-        }
+        // 保留原本內圈虛線顏色；只讓外框燈光改為冷藍色。
         private val dashedRectPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(1.2f).toFloat()
-            color = Color.parseColor("#B3E0F2FE")
-            pathEffect = DashPathEffect(floatArrayOf(dp(6f).toFloat(), dp(5f).toFloat()), 0f)
+            color = Color.parseColor("#6694A3B8")
+            pathEffect = DashPathEffect(floatArrayOf(dp(5f).toFloat(), dp(4f).toFloat()), 0f)
         }
 
         override fun draw(canvas: Canvas) {
@@ -1178,12 +1174,6 @@ class MainActivity : AppCompatActivity() {
 
             val innerInset = dp(innerInsetDp).toFloat()
             val innerRect = RectF(rect).apply { inset(innerInset, innerInset) }
-            canvas.drawRoundRect(
-                RectF(innerRect).apply { inset(dp(2f).toFloat(), dp(2f).toFloat()) },
-                dp(innerCornerDp).toFloat(),
-                dp(innerCornerDp).toFloat(),
-                innerHighlightPaint
-            )
             canvas.drawRoundRect(innerRect, dp(innerCornerDp).toFloat(), dp(innerCornerDp).toFloat(), dashedRectPaint)
 
             val bPad = dp(8f).toFloat()
@@ -1225,7 +1215,6 @@ class MainActivity : AppCompatActivity() {
             glowPaint.alpha = alpha
             outerBorderPaint.alpha = alpha
             bracketPaint.alpha = alpha
-            innerHighlightPaint.alpha = alpha
             dashedRectPaint.alpha = alpha
         }
 
@@ -1233,7 +1222,6 @@ class MainActivity : AppCompatActivity() {
             glowPaint.colorFilter = cf
             outerBorderPaint.colorFilter = cf
             bracketPaint.colorFilter = cf
-            innerHighlightPaint.colorFilter = cf
             dashedRectPaint.colorFilter = cf
         }
 
@@ -1730,6 +1718,7 @@ class MainActivity : AppCompatActivity() {
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         fun createPreviewFrame(): android.widget.FrameLayout {
             val frame = android.widget.FrameLayout(this).apply {
+                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
                 background = makePreviewFrameDrawable()
                 layoutParams = LinearLayout.LayoutParams(dp(previewWidth), dp(previewHeight)).apply {
                     topMargin = dp(10)
