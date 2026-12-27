@@ -50,7 +50,6 @@ class OverlayService : Service() {
     private var root: LinearLayout? = null
     private var bubble: LinearLayout? = null
     private var bubbleCount: TextView? = null
-    private var bubbleEstimate: TextView? = null
     private var bubbleStack: TextView? = null
     private var bubbleCash: TextView? = null
     private var bubbleDiffBadge: TextView? = null
@@ -172,22 +171,22 @@ class OverlayService : Service() {
         val stackLabel = TextView(this).apply {
             text = "夾疊"
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(146, 64, 14))
+            setTextColor(Color.WHITE)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
-            setPadding(0, 0, 0, 0)
-            background = null
+            setPadding(dp(6), dp(0), dp(6), dp(3))
+            background = rounded(Color.rgb(146, 64, 14), Color.rgb(146, 64, 14), 5)
             visibility = View.GONE
         }
         val cashLabel = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(55, 65, 81))
+            setTextColor(Color.WHITE)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
-            setPadding(0, 0, 0, 0)
-            background = null
+            setPadding(dp(6), dp(0), dp(6), dp(3))
+            background = rounded(Color.rgb(55, 65, 81), Color.rgb(55, 65, 81), 5)
             visibility = View.GONE
         }
 
@@ -195,17 +194,19 @@ class OverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = bubbleBlueBackground(false)
+            background = rounded(Color.rgb(47, 128, 237), Color.argb(71, 255, 255, 255), 999)
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
         }
         val labelsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
         }
-        labelsRow.addView(stackLabel, LinearLayout.LayoutParams(-2, -2).apply {
-            marginEnd = dp(1)
+        labelsRow.addView(stackLabel, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            gravity = Gravity.START
         })
-        labelsRow.addView(cashLabel, LinearLayout.LayoutParams(-2, -2))
+        labelsRow.addView(cashLabel, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            gravity = Gravity.END
+        })
         ball.addView(labelsRow, LinearLayout.LayoutParams(-1, -2))
         val count = TextView(this).apply {
             text = "0"
@@ -216,16 +217,6 @@ class OverlayService : Service() {
             maxLines = 1
             includeFontPadding = false
         }
-        val estimate = TextView(this).apply {
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 215, 80))
-            textSize = 9f
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
-            includeFontPadding = false
-            visibility = View.GONE
-        }
-        ball.addView(estimate, LinearLayout.LayoutParams(-1, -2))
         ball.addView(count, LinearLayout.LayoutParams(-1, -2))
         ball.setOnTouchListener(createBallTouchListener())
         container.addView(ball, LinearLayout.LayoutParams(-2, -2).apply {
@@ -306,7 +297,6 @@ class OverlayService : Service() {
             root = container
             bubble = ball
             bubbleCount = count
-            bubbleEstimate = estimate
             bubbleStack = stackLabel
             bubbleCash = cashLabel
             bubbleDiffBadge = diffBadge
@@ -819,19 +809,6 @@ class OverlayService : Service() {
             group.size > 1 || group.any { it.isStacked }
         }
         val hasCashOrder = active.any { it.hasCashPayment || it.cashCollected > 0.0 }
-        val fastestThreshold = active.minOfOrNull { order ->
-            val groupCount = all.count {
-                if (order.groupId.isBlank()) it.orderId == order.orderId else it.groupId == order.groupId
-            }
-            DiffEngine.calcOrderLawDiffThresholdSeconds(order, groupCount)
-        }
-        bubbleEstimate?.let { view ->
-            val value = fastestThreshold?.let { seconds ->
-                "預計 ${seconds / 60L}分${String.format(Locale.TAIWAN, "%02d", seconds % 60L)}秒"
-            }.orEmpty()
-            view.text = value
-            view.visibility = if (value.isNotBlank() && !expanded) View.VISIBLE else View.GONE
-        }
         val total = getUberDayBadgeTotal(active, all)
         val badgeValue = if (total > 0) "+\$" + total else ""
         bubbleDiffBadge?.let {
@@ -841,7 +818,7 @@ class OverlayService : Service() {
             it.visibility = if (total > 0 && !expanded) View.VISIBLE else View.GONE
         }
 
-        val hasExtraContent = hasStack || hasCashOrder || total > 0 || fastestThreshold != null
+        val hasExtraContent = hasStack || hasCashOrder || total > 0
         bubbleCount?.let {
             val value = (active.size + if (ocrPreviewActive) 1 else 0).toString()
             if (it.text.toString() != value) it.text = value
@@ -854,15 +831,13 @@ class OverlayService : Service() {
         }
         val displayedCount = active.size + if (ocrPreviewActive) 1 else 0
         val countTextWidth = bubbleCount?.let { it.paint.measureText(displayedCount.toString()).toInt() } ?: dp(20)
-        val stackWidth = if (hasStack) (bubbleStack?.paint?.measureText("夾疊")?.toInt() ?: 0) else 0
-        val cashWidth = if (hasCashOrder) (bubbleCash?.paint?.measureText("現金")?.toInt() ?: 0) else 0
+        val stackWidth = if (hasStack) (bubbleStack?.paint?.measureText("夾疊單")?.toInt() ?: 0) + dp(12) else 0
+        val cashWidth = if (hasCashOrder) (bubbleCash?.paint?.measureText("現金")?.toInt() ?: 0) + dp(12) else 0
         val badgeWidth = if (total > 0) {
             (bubbleDiffBadge?.let { it.paint.measureText(badgeValue).toInt() } ?: 0) + dp(8)
         } else 0
-        val labelsWidth = if (hasStack || hasCashOrder) { stackWidth + cashWidth + (if (hasStack && hasCashOrder) dp(1) else 0) } else 0
-        val estimateWidth = bubbleEstimate?.takeIf { it.visibility == View.VISIBLE }?.let { it.paint.measureText(it.text.toString()).toInt() } ?: 0
-        val contentWidth = maxOf(countTextWidth, labelsWidth, badgeWidth, estimateWidth)
-        val estimateHeight = bubbleEstimate?.takeIf { it.visibility == View.VISIBLE }?.let { it.lineHeight + it.paddingTop + it.paddingBottom } ?: 0
+        val labelsWidth = if (hasStack || hasCashOrder) stackWidth + cashWidth + dp(8) else 0
+        val contentWidth = maxOf(countTextWidth, labelsWidth, badgeWidth)
         val countHeight = bubbleCount?.let { it.lineHeight + it.paddingTop + it.paddingBottom } ?: dp(25)
         val labelsHeight = if (hasStack || hasCashOrder) {
             maxOf(
@@ -873,21 +848,16 @@ class OverlayService : Service() {
         val diffHeight = if (total > 0) {
             (bubbleDiffBadge?.let { it.lineHeight + it.paddingTop + it.paddingBottom } ?: dp(18)) + dp(2)
         } else 0
-        val contentHeight = countHeight + labelsHeight + estimateHeight + diffHeight
+        val contentHeight = countHeight + labelsHeight + diffHeight
         val bothLabels = hasStack && hasCashOrder
         val extraVerticalSpace = if (bothLabels) dp(9) else dp(14)
-        val hasStatusLabels = hasStack || hasCashOrder
-        val ballWidth = if (bothLabels) {
-            contentWidth + dp(2)
-        } else if (hasStatusLabels) {
-            maxOf(contentWidth + dp(26), ballWidthForCount(displayedCount))
-        } else if (hasExtraContent) {
-            maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
+        val ballWidth = if (hasExtraContent) {
+            if (bothLabels) maxOf(contentWidth + dp(26), ballWidthForCount(displayedCount))
+            else maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
         } else ballWidthForCount(displayedCount)
-        val ballHeight = if (hasStatusLabels) {
-            contentHeight + extraVerticalSpace
-        } else if (hasExtraContent) {
-            maxOf(contentHeight + extraVerticalSpace, ballWidth)
+        val ballHeight = if (hasExtraContent) {
+            if (bothLabels) contentHeight + extraVerticalSpace
+            else maxOf(contentHeight + extraVerticalSpace, ballWidth)
         } else ballHeightForCount(displayedCount)
 
         var ballSizeChanged = false
@@ -906,9 +876,13 @@ class OverlayService : Service() {
             if (it.text.toString() != value) it.text = value
             it.visibility = if (hasCashOrder) View.VISIBLE else View.GONE
         }
-        bubble?.setPadding(if (bothLabels) dp(1) else dp(9), if (hasStack || hasCashOrder) dp(0) else dp(7), if (bothLabels) dp(1) else dp(9), if (bothLabels) dp(2) else dp(7))
+        bubble?.setPadding(dp(9), if (hasStack || hasCashOrder) dp(0) else dp(7), dp(9), if (bothLabels) dp(2) else dp(7))
         bubble?.gravity = if (hasStack || hasCashOrder) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
-        bubble?.background = bubbleBlueBackground(hasStatusLabels)
+        bubble?.background = rounded(
+            Color.rgb(47, 128, 237),
+            Color.argb(71, 255, 255, 255),
+            if (hasExtraContent) 12 else 999
+        )
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
@@ -1122,7 +1096,6 @@ class OverlayService : Service() {
         root = null
         bubble = null
         bubbleCount = null
-        bubbleEstimate = null
         bubbleStack = null
         bubbleCash = null
         bubbleDiffBadge = null
