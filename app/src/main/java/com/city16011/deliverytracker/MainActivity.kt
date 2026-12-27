@@ -513,14 +513,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 只疊加辨識提示，不替換原本卡片背景、框線尺寸或圓角。
+     * 辨識成功時讓整個欄位面呈現暖金色亮光；未辨識時恢復原本深色卡片。
+     * 不更動欄位尺寸、圓角、位置或文字樣式。
      */
     private fun setTotalCardRecognizedState(cardView: View, recognized: Boolean) {
         if (recognized) {
             cardView.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            cardView.foreground = makeTotalCardGlowForeground(12)
+            cardView.background = makeTotalCardGlowBackground(12)
         } else {
-            cardView.foreground = null
+            cardView.background = makeSlotDrawable()
             cardView.setLayerType(View.LAYER_TYPE_NONE, null)
         }
     }
@@ -533,35 +534,49 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 使用前景描邊加光暈；原本 makeSlotDrawable() 背景完全保留。
+     * 整片卡面使用暖金漸層，並在卡片四周加柔和金色光暈。
      */
-    private fun makeTotalCardGlowForeground(radiusDp: Int): Drawable = object : Drawable() {
+    private fun makeTotalCardGlowBackground(radiusDp: Int): Drawable = object : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = LinearGradient(
+                0f, 0f, 0f, dp(120).toFloat(),
+                Color.parseColor("#A66B16"),
+                Color.parseColor("#70420B"),
+                Shader.TileMode.CLAMP
+            )
+        }
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(2).toFloat()
             color = Color.parseColor("#FBBF24")
-            setShadowLayer(dp(8).toFloat(), 0f, 0f, Color.parseColor("#99F59E0B"))
+            setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.parseColor("#B3F59E0B"))
+        }
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1).toFloat()
+            color = Color.parseColor("#FCD34D")
         }
 
         override fun draw(canvas: Canvas) {
             val b = bounds
-            val inset = dp(1).toFloat()
-            val rect = RectF(
-                b.left + inset,
-                b.top + inset,
-                b.right - inset,
-                b.bottom - inset
-            )
+            val rect = RectF(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
             val radius = dp(radiusDp).toFloat()
             canvas.drawRoundRect(rect, radius, radius, glowPaint)
+            canvas.drawRoundRect(rect, radius, radius, fillPaint)
+            canvas.drawRoundRect(rect, radius, radius, strokePaint)
         }
 
         override fun setAlpha(alpha: Int) {
+            fillPaint.alpha = alpha
             glowPaint.alpha = alpha
+            strokePaint.alpha = alpha
         }
 
         override fun setColorFilter(colorFilter: ColorFilter?) {
+            fillPaint.colorFilter = colorFilter
             glowPaint.colorFilter = colorFilter
+            strokePaint.colorFilter = colorFilter
         }
 
         @Deprecated("Deprecated in Java")
