@@ -1003,6 +1003,40 @@ class MainActivity : AppCompatActivity() {
         button.setCompoundDrawables(icon, null, null, null)
     }
 
+    // 底部導覽選取時只額外疊加柔和黃色燈光；保留原底色與上方黃色指示線。
+    private fun makeBottomNavGlowDrawable(): Drawable = object : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.parseColor("#0B0F17")
+        }
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(4f).toFloat()
+            color = Color.parseColor("#99F59E0B")
+            maskFilter = BlurMaskFilter(dp(7f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+        }
+
+        override fun draw(canvas: Canvas) {
+            val rect = RectF(bounds).apply { inset(dp(3f).toFloat(), dp(3f).toFloat()) }
+            val radius = dp(9f).toFloat()
+            canvas.drawRoundRect(rect, radius, radius, glowPaint)
+            canvas.drawRoundRect(rect, radius, radius, fillPaint)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            fillPaint.alpha = alpha
+            glowPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            fillPaint.colorFilter = colorFilter
+            glowPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
     private fun bindBottomNavItem(
         container: LinearLayout,
         indicator: View,
@@ -1011,7 +1045,9 @@ class MainActivity : AppCompatActivity() {
         tab: BottomNavTab,
         selected: Boolean
     ) {
-        container.setBackgroundColor(Color.parseColor("#0B0F17"))
+        container.setLayerType(if (selected) View.LAYER_TYPE_SOFTWARE else View.LAYER_TYPE_NONE, null)
+        container.background = if (selected) makeBottomNavGlowDrawable()
+            else GradientDrawable().apply { setColor(Color.parseColor("#0B0F17")) }
         indicator.visibility = if (selected) View.VISIBLE else View.INVISIBLE
         indicator.setBackgroundColor(Color.parseColor("#F59E0B"))
         iconView.setImageDrawable(makeNavIconDrawable(tab, selected))
