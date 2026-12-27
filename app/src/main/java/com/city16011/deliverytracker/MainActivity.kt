@@ -723,7 +723,7 @@ class MainActivity : AppCompatActivity() {
         orderTitleRow.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
-        orderTitleRow.addView(labelText("${activeOrders.size} 筆", 12f, true, "#CBD5E1").apply {
+        orderTitleRow.addView(labelText("${activeOrders.size} 筆", 12f, true, "#FBBF24").apply {
             background = makeSlotDrawable()
             setPadding(dp(8), dp(4), dp(8), dp(4))
         })
