@@ -548,7 +548,7 @@ class MainActivity : AppCompatActivity() {
 
         override fun draw(canvas: Canvas) {
             val b = bounds
-            val inset = dp(4).toFloat()
+            val inset = dp(1).toFloat()
             val rect = RectF(
                 b.left + inset,
                 b.top + inset,
@@ -1686,11 +1686,12 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 var titleView: TextView? = null
                 if (title.isNotBlank()) {
-                    titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
+                    val createdTitleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
                         gravity = Gravity.CENTER
                     }
-                    if (bonus) applyBonusGoldGradient(titleView)
-                    addView(titleView)
+                    titleView = createdTitleView
+                    if (bonus) applyBonusGoldGradient(createdTitleView)
+                    addView(createdTitleView)
                 }
                 val valueView = labelText(value, 16f, true, if (bonus) "#92400E" else "#F8FAFC").apply {
                     gravity = Gravity.CENTER
