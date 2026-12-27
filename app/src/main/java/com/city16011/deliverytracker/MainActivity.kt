@@ -746,6 +746,13 @@ class MainActivity : AppCompatActivity() {
             val diff = DiffEngine.calcOrderLawDiff(order, config, groupOrderCount = groupOrderCount)
             return "專法差額 ${String.format(Locale.TAIWAN, "%.0f", diff)}"
         }
+
+        fun expectedLawDiffText(order: DeliveryOrder, groupOrderCount: Int): String {
+            val seconds = DiffEngine.calcOrderLawDiffThresholdSeconds(order, groupOrderCount)
+            val minutes = seconds / 60L
+            val remainSeconds = seconds % 60L
+            return "預計 ${minutes}分${String.format(Locale.TAIWAN, "%02d", remainSeconds)}秒跳差額"
+        }
         fun addOrderActions(target: LinearLayout, order: DeliveryOrder, stackedChild: Boolean) {
             val picked = order.pickedUpAtMs > 0L
             val actions = LinearLayout(this).apply {
@@ -952,6 +959,13 @@ class MainActivity : AppCompatActivity() {
                     })
                 }
                 orderCard.addView(distanceRow)
+
+                orderCard.addView(labelText(
+                    expectedLawDiffText(order, groupOrderCount),
+                    13f,
+                    true,
+                    "#FBBF24"
+                ).apply { setPadding(0, dp(3), 0, 0) })
 
                 if (isStackGroup) {
                     val stateRow = LinearLayout(this).apply {
