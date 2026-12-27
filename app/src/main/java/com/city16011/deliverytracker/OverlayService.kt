@@ -173,7 +173,7 @@ class OverlayService : Service() {
         val stackLabel = TextView(this).apply {
             text = "夾疊"
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(146, 64, 14))
+            setTextColor(Color.rgb(255, 183, 77))
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
@@ -183,7 +183,7 @@ class OverlayService : Service() {
         }
         val cashLabel = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(55, 65, 81))
+            setTextColor(Color.rgb(85, 230, 193))
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
