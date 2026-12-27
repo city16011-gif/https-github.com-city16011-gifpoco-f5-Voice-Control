@@ -145,6 +145,13 @@ class MainActivity : AppCompatActivity() {
             val currentIds = activeOrders.map { it.orderId }.toSet()
             val ordersChanged = currentIds != knownActiveOrderIds
             val hasNewOrder = currentIds.any { it !in knownActiveOrderIds }
+            val hasNewRecognizedAmount = activeOrders.any {
+                it.orderId !in knownActiveOrderIds &&
+                    it.fare > 0.0 &&
+                    it.screenshotPath.isNotBlank() &&
+                    File(it.screenshotPath).isFile
+            }
+            if (hasNewRecognizedAmount) totalCardRecognized = true
             knownActiveOrderIds.retainAll(currentIds)
             knownActiveOrderIds.addAll(currentIds)
             if (hasNewOrder && isYouliMode) {
@@ -162,6 +169,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private var ocrFareText: String = ""
+    // 僅控制主頁總額欄位的視覺辨識提示，不參與訂單或算帳資料。
+    private var totalCardRecognized: Boolean = false
     private var ocrKmText: String = ""
     private var ocrMinutesText: String = ""
     private var ocrBonusText: String = ""
@@ -263,15 +272,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun processLatestScreenshot() {
+        totalCardRecognized = false
         // 重載截圖一律由使用者從相簿選取未裁切原圖，再重新辨識並建立新訂單。
         openScreenshotPicker()
     }
 
     private fun processScreenshotUri(uri: Uri) {
+        totalCardRecognized = false
         ocrStatusText = "正在讀取最新截圖並辨識 Uber 小白卡..."
         Toast.makeText(this, ocrStatusText, Toast.LENGTH_SHORT).show()
         ScreenshotOcrParser.parseAndUpsertFromUri(this, uri, store, forceNewOrder = true) { result ->
             result.onSuccess { parsed ->
+                totalCardRecognized = parsed.order.fare > 0.0
                 latestOcrOrderId = parsed.order.orderId
                 knownActiveOrderIds.add(parsed.order.orderId)
                 isYouliMode = false
@@ -326,6 +338,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 以訂單卡目前顯示的裁切圖，回推保留的原始截圖並重新裁切／辨識。 */
     private fun recropOriginalScreenshot(order: DeliveryOrder) {
+        totalCardRecognized = false
         val displayedOrder = cardDisplayOverrides[order.orderId] ?: order
         val croppedFile = File(displayedOrder.screenshotPath)
         if (!croppedFile.isFile || !croppedFile.name.startsWith("crop_")) {
@@ -353,6 +366,7 @@ class MainActivity : AppCompatActivity() {
             existingOrder = storedOrder,
             onComplete = { result ->
                 result.onSuccess { parsed ->
+                    totalCardRecognized = parsed.order.fare > 0.0
                     cardDisplayOverrides.remove(order.orderId)
                     latestOcrOrderId = order.orderId
                     homePreviewOrderId = order.orderId
@@ -497,7 +511,68 @@ class MainActivity : AppCompatActivity() {
         homePreviewOrderId = ""
     }
 
+    /**
+     * 只疊加辨識提示，不替換原本卡片背景、框線尺寸或圓角。
+     */
+    private fun setTotalCardRecognizedState(
+        cardView: View,
+        amountView: TextView,
+        labelView: TextView? = null,
+        recognized: Boolean
+    ) {
+        if (recognized) {
+            cardView.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            cardView.foreground = makeTotalCardGlowForeground(12)
+            labelView?.setTextColor(Color.parseColor("#FCD34D"))
+            amountView.setTextColor(Color.parseColor("#FEF3C7"))
+            amountView.setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.parseColor("#99F59E0B"))
+        } else {
+            cardView.foreground = null
+            cardView.setLayerType(View.LAYER_TYPE_NONE, null)
+            labelView?.setTextColor(Color.parseColor("#94A3B8"))
+            amountView.setTextColor(Color.parseColor("#64748B"))
+            amountView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        }
+    }
+
+    /**
+     * 使用前景描邊加光暈；原本 makeSlotDrawable() 背景完全保留。
+     */
+    private fun makeTotalCardGlowForeground(radiusDp: Int): Drawable = object : Drawable() {
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            color = Color.parseColor("#FBBF24")
+            setShadowLayer(dp(8).toFloat(), 0f, 0f, Color.parseColor("#99F59E0B"))
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val inset = dp(4).toFloat()
+            val rect = RectF(
+                b.left + inset,
+                b.top + inset,
+                b.right - inset,
+                b.bottom - inset
+            )
+            val radius = dp(radiusDp).toFloat()
+            canvas.drawRoundRect(rect, radius, radius, glowPaint)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            glowPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            glowPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
     private fun clearOcrDisplay() {
+        totalCardRecognized = false
         latestOcrOrderId = ""
         ocrStatusText = "等待截圖或手動輸入"
         ocrFareText = ""
@@ -561,6 +636,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestScreenshotMonitorPermission() {
+        totalCardRecognized = false
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES
         } else {
@@ -944,6 +1020,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val targetCard = cardDisplayOverrides[currentOrderId] ?: return
+        totalCardRecognized = false
         latestOcrOrderId = currentOrderId
         homePreviewOrderId = currentOrderId
         ocrStatusText = "互換資料已同步"
@@ -1596,14 +1673,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 舊版欄位採自動換行的雙欄格狀排列；只重做外觀，不更動辨識資料。
-        fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
+        fun createOcrField(
+            title: String,
+            value: String,
+            bonus: Boolean = false,
+            totalAmountCard: Boolean = false
+        ): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
                 background = makeSlotDrawable()
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                var titleView: TextView? = null
                 if (title.isNotBlank()) {
-                    val titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
+                    titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
                         gravity = Gravity.CENTER
                     }
                     if (bonus) applyBonusGoldGradient(titleView)
@@ -1614,6 +1697,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (bonus) applyBonusGoldGradient(valueView)
                 addView(valueView)
+                if (totalAmountCard) {
+                    setTotalCardRecognizedState(this, valueView, titleView, totalCardRecognized)
+                }
             }
         fun addOcrFieldRow(first: View, second: View? = null) {
             val row = LinearLayout(this).apply {
@@ -1725,7 +1811,7 @@ class MainActivity : AppCompatActivity() {
             val homeBonusText = ocrBonusText.ifBlank {
                 displayOcrOrder?.bonusAmount?.takeIf { it in 0.0..99.0 }?.let { "${it.toInt()}" }.orEmpty()
             }.let { value -> value }
-            addOcrFieldRow(createOcrField("", homeFareText), createOcrField("", homeKmText))
+            addOcrFieldRow(createOcrField("", homeFareText, totalAmountCard = true), createOcrField("", homeKmText))
             val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
