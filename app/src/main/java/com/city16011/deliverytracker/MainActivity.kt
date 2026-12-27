@@ -1011,9 +1011,9 @@ class MainActivity : AppCompatActivity() {
         }
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = dp(4f).toFloat()
-            color = Color.parseColor("#99F59E0B")
-            maskFilter = BlurMaskFilter(dp(7f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+            strokeWidth = dp(5f).toFloat()
+            color = Color.parseColor("#E6FBBF24")
+            maskFilter = BlurMaskFilter(dp(10f).toFloat(), BlurMaskFilter.Blur.NORMAL)
         }
 
         override fun draw(canvas: Canvas) {
