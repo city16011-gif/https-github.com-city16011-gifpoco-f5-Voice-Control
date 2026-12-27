@@ -650,13 +650,12 @@ class MainActivity : AppCompatActivity() {
         kmBox.background = makeMetricBoxGlow(kmActive, activeBorder, activeGlow, activeTop)
         minBox.background = makeMetricBoxGlow(minActive, activeBorder, activeGlow, activeTop)
 
-        listOf(amountTv, kmTv, minTv).forEach { textView ->
-            textView.setTextColor(Color.WHITE)
-            textView.setShadowLayer(
-                if (amountActive || kmActive || minActive) dp(1).toFloat() else 0f,
-                0f, 0f, Color.parseColor("#66FFFFFF")
-            )
-        }
+        amountTv.setTextColor(Color.WHITE)
+        amountTv.setShadowLayer(if (amountActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
+        kmTv.setTextColor(Color.WHITE)
+        kmTv.setShadowLayer(if (kmActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
+        minTv.setTextColor(Color.WHITE)
+        minTv.setShadowLayer(if (minActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
     }
 
     private fun bindHomeMetricBoxes(hit: Boolean) {
