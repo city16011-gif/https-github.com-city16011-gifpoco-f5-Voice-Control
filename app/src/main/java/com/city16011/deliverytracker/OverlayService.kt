@@ -535,13 +535,13 @@ class OverlayService : Service() {
                         line.setSpan(ForegroundColorSpan(color), spanStart, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                     appendColored(amountText, Color.rgb(74, 222, 128))
-                    line.append(" · ")
+                    line.append("  ")
                     appendColored(kmText, Color.rgb(56, 189, 248))
                     if (minutesText.isNotBlank()) {
-                        line.append(" · ")
+                        line.append("  ")
                         appendColored(minutesText, Color.rgb(251, 146, 60))
                     }
-                    line.append(" · ")
+                    line.append("  ")
                     appendColored(ratioText, ratioColor)
                     text = line
                     textSize = 14f
