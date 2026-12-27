@@ -171,8 +171,7 @@ class MainActivity : AppCompatActivity() {
     private var ocrFareText: String = ""
     // 僅控制主頁總額欄位的視覺辨識提示，不參與訂單或算帳資料。
     private var totalCardRecognized: Boolean = false
-    private var homeTotalCardView: View? = null
-    private var homeTotalAmountView: TextView? = null
+    private val homeRecognizedCardViews = mutableListOf<View>()
     private var ocrKmText: String = ""
     private var ocrMinutesText: String = ""
     private var ocrBonusText: String = ""
@@ -516,33 +515,20 @@ class MainActivity : AppCompatActivity() {
     /**
      * 只疊加辨識提示，不替換原本卡片背景、框線尺寸或圓角。
      */
-    private fun setTotalCardRecognizedState(
-        cardView: View,
-        amountView: TextView,
-        labelView: TextView? = null,
-        recognized: Boolean
-    ) {
+    private fun setTotalCardRecognizedState(cardView: View, recognized: Boolean) {
         if (recognized) {
             cardView.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             cardView.foreground = makeTotalCardGlowForeground(12)
-            labelView?.setTextColor(Color.parseColor("#FCD34D"))
-            amountView.setTextColor(Color.parseColor("#FEF3C7"))
-            amountView.setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.parseColor("#99F59E0B"))
         } else {
             cardView.foreground = null
             cardView.setLayerType(View.LAYER_TYPE_NONE, null)
-            labelView?.setTextColor(Color.parseColor("#94A3B8"))
-            amountView.setTextColor(Color.parseColor("#64748B"))
-            amountView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         }
     }
 
     private fun resetTotalCardRecognizedState() {
         totalCardRecognized = false
-        val cardView = homeTotalCardView
-        val amountView = homeTotalAmountView
-        if (cardView != null && amountView != null) {
-            setTotalCardRecognizedState(cardView, amountView, recognized = false)
+        homeRecognizedCardViews.forEach { cardView ->
+            setTotalCardRecognizedState(cardView, recognized = false)
         }
     }
 
@@ -1051,8 +1037,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         homeTimerViews.clear()
-        homeTotalCardView = null
-        homeTotalAmountView = null
+        homeRecognizedCardViews.clear()
         val config = store.getLawConfig()
         val activeOrders = store.getActiveOrders()
         val allOrders = store.getAllOrders()
@@ -1690,7 +1675,7 @@ class MainActivity : AppCompatActivity() {
             title: String,
             value: String,
             bonus: Boolean = false,
-            totalAmountCard: Boolean = false
+            recognizedGlowCard: Boolean = false
         ): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
@@ -1711,10 +1696,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (bonus) applyBonusGoldGradient(valueView)
                 addView(valueView)
-                if (totalAmountCard) {
-                    homeTotalCardView = this
-                    homeTotalAmountView = valueView
-                    setTotalCardRecognizedState(this, valueView, titleView, totalCardRecognized)
+                if (recognizedGlowCard) {
+                    homeRecognizedCardViews.add(this)
+                    setTotalCardRecognizedState(this, totalCardRecognized)
                 }
             }
         fun addOcrFieldRow(first: View, second: View? = null) {
@@ -1827,11 +1811,14 @@ class MainActivity : AppCompatActivity() {
             val homeBonusText = ocrBonusText.ifBlank {
                 displayOcrOrder?.bonusAmount?.takeIf { it in 0.0..99.0 }?.let { "${it.toInt()}" }.orEmpty()
             }.let { value -> value }
-            addOcrFieldRow(createOcrField("", homeFareText, totalAmountCard = true), createOcrField("", homeKmText))
+            addOcrFieldRow(
+                createOcrField("", homeFareText, recognizedGlowCard = true),
+                createOcrField("", homeKmText, recognizedGlowCard = true)
+            )
             val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
-            addOcrFieldRow(createOcrField("", homeMinutesText), bonusField)
+            addOcrFieldRow(createOcrField("", homeMinutesText, recognizedGlowCard = true), bonusField)
         }
         if (homeHasCashField) {
             val cashField = column().apply {
