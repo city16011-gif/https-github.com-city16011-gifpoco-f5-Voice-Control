@@ -645,7 +645,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = makeScreenBgDrawable()
+            background = GradientDrawable().apply { setColor(ExactUiTheme.bgDark) }
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -2553,9 +2553,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyTabState(button: TextView, selected: Boolean) {
-        button.background = if (selected) makeActiveButtonDrawable(12) else makeInactiveButtonDrawable(12)
+        button.background = if (selected) {
+            android.graphics.drawable.LayerDrawable(arrayOf(
+                GradientDrawable().apply { setColor(ExactUiTheme.bgDark) },
+                GradientDrawable().apply { setColor(ExactUiTheme.ctaMid) }
+            )).apply {
+                setLayerGravity(1, Gravity.TOP)
+                setLayerSize(1, -1, dp(2))
+            }
+        } else {
+            GradientDrawable().apply { setColor(ExactUiTheme.bgDark) }
+        }
         button.paint.shader = null
-        button.setTextColor(if (selected) DashboardTheme.textPrimary else DashboardTheme.textMuted)
+        button.setTextColor(if (selected) ExactUiTheme.amberBright else ExactUiTheme.textSlate)
     }
 
     private fun homePanelBg(fillHex: String) =
