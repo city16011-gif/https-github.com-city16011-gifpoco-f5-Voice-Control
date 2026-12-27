@@ -1198,34 +1198,115 @@ class MainActivity : AppCompatActivity() {
         val previewFile = latestScreenshotPath?.let { File(it) }
         clearHomePreview()
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
+        fun createPreviewFrame(): android.widget.FrameLayout {
+            val frame = android.widget.FrameLayout(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(16).toFloat()
+                    setColor(Color.parseColor("#14120E"))
+                    setStroke(dp(2), Color.parseColor("#D97706"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(previewWidth), dp(previewHeight)).apply {
+                    topMargin = dp(10)
+                    gravity = Gravity.CENTER_HORIZONTAL
+                }
+                clipToOutline = true
+            }
+            val cornerMarks = object : View(this) {
+                private val markPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#FBBF24")
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(3).toFloat()
+                    strokeCap = android.graphics.Paint.Cap.SQUARE
+                }
+
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    val inset = dp(12).toFloat()
+                    val length = dp(26).toFloat()
+                    val left = inset
+                    val top = inset
+                    val right = width.toFloat() - inset
+                    val bottom = height.toFloat() - inset
+
+                    canvas.drawLine(left, top, left + length, top, markPaint)
+                    canvas.drawLine(left, top, left, top + length, markPaint)
+                    canvas.drawLine(right - length, top, right, top, markPaint)
+                    canvas.drawLine(right, top, right, top + length, markPaint)
+                    canvas.drawLine(left, bottom - length, left, bottom, markPaint)
+                    canvas.drawLine(left, bottom, left + length, bottom, markPaint)
+                    canvas.drawLine(right - length, bottom, right, bottom, markPaint)
+                    canvas.drawLine(right, bottom - length, right, bottom, markPaint)
+                }
+            }
+            frame.addView(cornerMarks, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            return frame
+        }
+
         if (previewFile != null && previewFile.exists()) {
             homePreviewBitmap = BitmapFactory.decodeFile(previewFile.absolutePath)
+            val previewFrame = createPreviewFrame()
             val previewImage = ImageView(this).apply {
                 setImageBitmap(homePreviewBitmap)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(previewWidth), dp(previewHeight)).apply {
-                    topMargin = dp(10)
-                    gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ).apply {
+                    setMargins(dp(12), dp(12), dp(12), dp(12))
                 }
-                background = makeSlotDrawable()
             }
             homePreviewImageView = previewImage
-            previewCard.addView(previewImage)
+            previewFrame.addView(previewImage, 0)
+            previewCard.addView(previewFrame)
         } else {
-            previewCard.addView(TextView(this).apply {
+            val previewFrame = createPreviewFrame()
+            val emptyContent = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(30), dp(20), dp(30), dp(20))
+            }
+            val previewIcon = ImageView(this).apply {
+                setImageResource(android.R.drawable.ic_menu_gallery)
+                setColorFilter(Color.parseColor("#FBBF24"))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(5).toFloat()
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(2), Color.parseColor("#F59E0B"), dp(4).toFloat(), dp(3).toFloat())
+                }
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    bottomMargin = dp(12)
+                }
+            }
+            emptyContent.addView(previewIcon)
+            emptyContent.addView(TextView(this).apply {
                 text = "尚未選擇圖片"
                 gravity = Gravity.CENTER
-                textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
-                layoutParams = LinearLayout.LayoutParams(dp(previewWidth), dp(previewHeight)).apply {
-                    topMargin = dp(10)
-                    gravity = Gravity.CENTER_HORIZONTAL
-                }
-                background = android.graphics.drawable.InsetDrawable(
-                    makeDashedPreviewDrawable(),
-                    dp(10), dp(10), dp(10), dp(10)
-                )
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.parseColor("#F8FAFC"))
             })
+            emptyContent.addView(TextView(this).apply {
+                text = "支援 Foodpanda / Uber Eats 截圖自動辨識"
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(5) }
+            })
+            previewFrame.addView(emptyContent, 0, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            previewCard.addView(previewFrame)
         }
 
         val captionText = summaryStatusText.ifBlank {
