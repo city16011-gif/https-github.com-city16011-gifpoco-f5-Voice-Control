@@ -820,14 +820,15 @@ class MainActivity : AppCompatActivity() {
             activeOrdersExpanded = !activeOrdersExpanded
             renderCurrentTab()
         }
-        orderSection.addView(orderTitleRow)
-        orderSection.addView(View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        orderTitleRow.background = android.graphics.drawable.LayerDrawable(arrayOf(
+            GradientDrawable().apply { setColor(Color.TRANSPARENT) },
+            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(ExactUiTheme.amberStroke, Color.TRANSPARENT))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                topMargin = dp(8)
-            }
-        })
+        )).apply {
+            setLayerGravity(1, Gravity.BOTTOM)
+            setLayerSize(1, -1, dp(1))
+        }
+        orderSection.addView(orderTitleRow)
 
         // 進行中訂單依舊版卡片順序呈現；店家與客戶地址不顯示。
         fun addElapsedTimer(target: LinearLayout, startMs: Long, sizeSp: Float) {
