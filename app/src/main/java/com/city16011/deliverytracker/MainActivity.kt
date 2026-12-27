@@ -1194,7 +1194,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = makePreviewFrameDrawable()
+            background = makeGhostActionDrawable(12)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1272,7 +1272,7 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = makeSlotDrawable()
+                background = makePreviewFrameDrawable()
             }
             homePreviewImageView = previewImage
             previewCard.addView(previewImage)
@@ -1286,10 +1286,12 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = android.graphics.drawable.InsetDrawable(
-                    makeDashedPreviewDrawable(),
-                    dp(10), dp(10), dp(10), dp(10)
-                )
+                background = android.graphics.drawable.LayerDrawable(arrayOf(
+                    makePreviewFrameDrawable(),
+                    android.graphics.drawable.InsetDrawable(
+                        makeDashedPreviewDrawable(), dp(10), dp(10), dp(10), dp(10)
+                    )
+                ))
             })
         }
 
@@ -2542,14 +2544,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun makeDashedPreviewDrawable() = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(14).toFloat()
-        setColor(DashboardTheme.cardBottom)
-        setStroke(
-            dp(1).coerceAtLeast(2),
-            DashboardTheme.dashedStroke,
-            dp(6).toFloat(),
-            dp(4).toFloat()
-        )
+        cornerRadius = dp(12).toFloat()
+        setColor(Color.parseColor("#14120E"))
+        setStroke(dp(2), ExactUiTheme.amberBright, dp(6).toFloat(), dp(4).toFloat())
     }
 
     private fun applyTabState(button: TextView, selected: Boolean) {
