@@ -1554,19 +1554,39 @@ class MainActivity : AppCompatActivity() {
                     super.onDraw(canvas)
                     val inset = dp(12).toFloat()
                     val length = dp(26).toFloat()
+                    val radius = dp(6).toFloat()
                     val left = inset
                     val top = inset
                     val right = width.toFloat() - inset
                     val bottom = height.toFloat() - inset
 
-                    canvas.drawLine(left, top, left + length, top, markPaint)
-                    canvas.drawLine(left, top, left, top + length, markPaint)
-                    canvas.drawLine(right - length, top, right, top, markPaint)
-                    canvas.drawLine(right, top, right, top + length, markPaint)
-                    canvas.drawLine(left, bottom - length, left, bottom, markPaint)
-                    canvas.drawLine(left, bottom, left + length, bottom, markPaint)
-                    canvas.drawLine(right - length, bottom, right, bottom, markPaint)
-                    canvas.drawLine(right, bottom - length, right, bottom, markPaint)
+                    // 四角使用曲線連接水平／垂直線，讓轉角本身成為圓弧。
+                    val marksPath = android.graphics.Path().apply {
+                        // 左上
+                        moveTo(left + radius, top)
+                        lineTo(left + length, top)
+                        moveTo(left, top + radius)
+                        quadTo(left, top, left + radius, top)
+
+                        // 右上
+                        moveTo(right - length, top)
+                        lineTo(right - radius, top)
+                        quadTo(right, top, right, top + radius)
+                        lineTo(right, top + length)
+
+                        // 左下
+                        moveTo(left, bottom - length)
+                        lineTo(left, bottom - radius)
+                        quadTo(left, bottom, left + radius, bottom)
+                        lineTo(left + length, bottom)
+
+                        // 右下
+                        moveTo(right - length, bottom)
+                        lineTo(right - radius, bottom)
+                        quadTo(right, bottom, right, bottom - radius)
+                        lineTo(right, bottom - length)
+                    }
+                    canvas.drawPath(marksPath, markPaint)
                 }
             }
             frame.addView(cornerMarks, android.widget.FrameLayout.LayoutParams(
