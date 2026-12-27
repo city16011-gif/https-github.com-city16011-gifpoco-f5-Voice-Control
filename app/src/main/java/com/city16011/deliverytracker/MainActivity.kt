@@ -172,6 +172,13 @@ class MainActivity : AppCompatActivity() {
     // 僅控制主頁總額欄位的視覺辨識提示，不參與訂單或算帳資料。
     private var totalCardRecognized: Boolean = false
     private val homeRecognizedCardViews = mutableListOf<View>()
+    private var homeAmountBox: View? = null
+    private var homeAmountTv: TextView? = null
+    private var homeKmBox: View? = null
+    private var homeKmTv: TextView? = null
+    private var homeMinBox: View? = null
+    private var homeMinTv: TextView? = null
+    private var homeMetricRatePerKm: Double? = null
     private var ocrKmText: String = ""
     private var ocrMinutesText: String = ""
     private var ocrBonusText: String = ""
@@ -531,6 +538,7 @@ class MainActivity : AppCompatActivity() {
         homeRecognizedCardViews.forEach { cardView ->
             setTotalCardRecognizedState(cardView, recognized = false)
         }
+        bindHomeMetricBoxes(hit = false)
     }
 
     /**
@@ -583,6 +591,82 @@ class MainActivity : AppCompatActivity() {
 
         @Deprecated("Deprecated in Java")
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    private fun makeMetricBoxGlow(
+        active: Boolean,
+        borderHex: String,
+        glowHex: String,
+        topHex: String,
+        cornerDp: Int = 12
+    ): Drawable = object : Drawable() {
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(4).toFloat()
+            color = Color.parseColor(glowHex)
+        }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = resources.displayMetrics.density * (if (active) 1.5f else 1f)
+            color = Color.parseColor(if (active) borderHex else "#2A3342")
+        }
+        override fun draw(canvas: Canvas) {
+            val box = RectF(bounds).apply { inset(dp(2).toFloat(), dp(2).toFloat()) }
+            val r = dp(cornerDp).toFloat()
+            if (active) {
+                canvas.drawRoundRect(box, r, r, glow)
+                fill.shader = LinearGradient(
+                    box.left, box.top, box.left, box.bottom,
+                    intArrayOf(Color.parseColor(topHex), Color.parseColor("#1D1B18"), Color.parseColor("#151922")),
+                    floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP
+                )
+            } else {
+                fill.shader = null
+                fill.color = Color.parseColor("#111620")
+            }
+            canvas.drawRoundRect(box, r, r, fill)
+            canvas.drawRoundRect(box, r, r, border)
+        }
+        override fun setAlpha(alpha: Int) { glow.alpha = alpha; fill.alpha = alpha; border.alpha = alpha }
+        override fun setColorFilter(cf: ColorFilter?) { glow.colorFilter = cf; fill.colorFilter = cf; border.colorFilter = cf }
+        @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    private fun bindThreeBoxesGlow(
+        amountBox: View, amountTv: TextView, amountHit: Boolean,
+        kmBox: View, kmTv: TextView, kmHit: Boolean, ratePerKm: Double?,
+        minBox: View, minTv: TextView, minHit: Boolean
+    ) {
+        amountBox.background = makeMetricBoxGlow(amountHit, "#FBBF24", "#40F59E0B", "#3A2B12")
+        amountTv.setTextColor(Color.parseColor(if (amountHit) "#FACC15" else "#94A3B8"))
+        amountTv.setShadowLayer(if (amountHit) dp(8).toFloat() else 0f, 0f, 0f, Color.parseColor("#88F59E0B"))
+
+        val ok = (ratePerKm ?: 0.0) >= 18.0
+        kmBox.background = makeMetricBoxGlow(
+            kmHit,
+            if (ok) "#34D399" else "#F87171",
+            if (ok) "#3310B981" else "#33EF4444",
+            if (ok) "#113329" else "#331719"
+        )
+        kmTv.setTextColor(Color.parseColor(if (!kmHit) "#94A3B8" else if (ok) "#6EE7B7" else "#FCA5A5"))
+
+        minBox.background = makeMetricBoxGlow(minHit, "#FBBF24", "#26F59E0B", "#26231C")
+        minTv.setTextColor(Color.parseColor(if (minHit) "#F8FAFC" else "#94A3B8"))
+    }
+
+    private fun bindHomeMetricBoxes(hit: Boolean) {
+        val amountBox = homeAmountBox ?: return
+        val amountTv = homeAmountTv ?: return
+        val kmBox = homeKmBox ?: return
+        val kmTv = homeKmTv ?: return
+        val minBox = homeMinBox ?: return
+        val minTv = homeMinTv ?: return
+        bindThreeBoxesGlow(
+            amountBox, amountTv, hit && amountTv.text.isNotBlank(),
+            kmBox, kmTv, hit && kmTv.text.isNotBlank(), homeMetricRatePerKm,
+            minBox, minTv, hit && minTv.text.isNotBlank()
+        )
     }
 
     private fun clearOcrDisplay() {
@@ -977,6 +1061,7 @@ class MainActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
+        if (currentTab == 0) bindHomeMetricBoxes(totalCardRecognized)
         homeTimerHandler.removeCallbacks(homeTimerWatcher)
         if (currentTab == 0) homeTimerHandler.postDelayed(homeTimerWatcher, 1000L)
     }
@@ -1055,6 +1140,13 @@ class MainActivity : AppCompatActivity() {
         }
         homeTimerViews.clear()
         homeRecognizedCardViews.clear()
+        homeAmountBox = null
+        homeAmountTv = null
+        homeKmBox = null
+        homeKmTv = null
+        homeMinBox = null
+        homeMinTv = null
+        homeMetricRatePerKm = null
         val config = store.getLawConfig()
         val activeOrders = store.getActiveOrders()
         val allOrders = store.getAllOrders()
@@ -1848,14 +1940,23 @@ class MainActivity : AppCompatActivity() {
             val homeBonusText = ocrBonusText.ifBlank {
                 displayOcrOrder?.bonusAmount?.takeIf { it in 0.0..99.0 }?.let { "${it.toInt()}" }.orEmpty()
             }.let { value -> value }
-            addOcrFieldRow(
-                createOcrField("", homeFareText, recognizedGlowCard = true),
-                createOcrField("", homeKmText, recognizedGlowCard = true)
-            )
+            val amountField = createOcrField("", homeFareText, recognizedGlowCard = true)
+            val kmField = createOcrField("", homeKmText, recognizedGlowCard = true)
+            val minField = createOcrField("", homeMinutesText, recognizedGlowCard = true)
+            homeAmountBox = amountField
+            homeAmountTv = amountField.getChildAt(0) as TextView
+            homeKmBox = kmField
+            homeKmTv = kmField.getChildAt(0) as TextView
+            homeMinBox = minField
+            homeMinTv = minField.getChildAt(0) as TextView
+            homeMetricRatePerKm = displayOcrOrder?.takeIf { it.distanceKm > 0.0 }?.let {
+                it.fare / it.distanceKm
+            }
+            addOcrFieldRow(amountField, kmField)
             val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
-            addOcrFieldRow(createOcrField("", homeMinutesText, recognizedGlowCard = true), bonusField)
+            addOcrFieldRow(minField, bonusField)
         }
         if (homeHasCashField) {
             val cashField = column().apply {
