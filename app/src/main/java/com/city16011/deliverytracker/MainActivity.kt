@@ -115,11 +115,43 @@ private fun makeGhostActionDrawable(radiusDp: Int = 12) = GradientDrawable(
     setStroke(dp(1), ExactUiTheme.borderSubtle)
 }
 
-private fun makePreviewFrameDrawable() = GradientDrawable().apply {
-    shape = GradientDrawable.RECTANGLE
-    cornerRadius = dp(16).toFloat()
-    setColor(Color.parseColor("#14120E"))
-    setStroke(dp(2), ExactUiTheme.amberStroke)
+private fun makePreviewFrameDrawable() = android.graphics.drawable.LayerDrawable(arrayOf(
+    GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(16).toFloat()
+        setColor(Color.parseColor("#14120E"))
+        setStroke(dp(2), ExactUiTheme.amberStroke)
+    },
+    object : android.graphics.drawable.Drawable() {
+        private val cornerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = ExactUiTheme.amberBright
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            strokeCap = android.graphics.Paint.Cap.SQUARE
+        }
+        override fun draw(canvas: android.graphics.Canvas) {
+            val b = bounds
+            val inset = dp(7).toFloat()
+            val length = dp(15).toFloat()
+            val l = b.left + inset
+            val t = b.top + inset
+            val r = b.right - inset
+            val bottom = b.bottom - inset
+            canvas.drawLine(l, t, l + length, t, cornerPaint)
+            canvas.drawLine(l, t, l, t + length, cornerPaint)
+            canvas.drawLine(r - length, t, r, t, cornerPaint)
+            canvas.drawLine(r, t, r, t + length, cornerPaint)
+            canvas.drawLine(l, bottom, l + length, bottom, cornerPaint)
+            canvas.drawLine(l, bottom - length, l, bottom, cornerPaint)
+            canvas.drawLine(r - length, bottom, r, bottom, cornerPaint)
+            canvas.drawLine(r, bottom - length, r, bottom, cornerPaint)
+        }
+        override fun setAlpha(alpha: Int) { cornerPaint.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { cornerPaint.colorFilter = colorFilter }
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+)).apply {
+    setLayerInset(1, dp(4), dp(4), dp(4), dp(4))
 }
 
 private fun makeMetricTileDrawable(highlighted: Boolean) = GradientDrawable().apply {
