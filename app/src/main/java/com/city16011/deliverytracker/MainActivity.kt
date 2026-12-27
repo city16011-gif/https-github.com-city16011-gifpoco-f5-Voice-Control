@@ -1830,12 +1830,12 @@ class MainActivity : AppCompatActivity() {
             }.let { value -> value }
             addOcrFieldRow(
                 createOcrField("", homeFareText, recognizedGlowCard = true),
-                createOcrField("", homeKmText)
+                createOcrField("", homeKmText, recognizedGlowCard = true)
             )
             val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
-            addOcrFieldRow(createOcrField("", homeMinutesText), bonusField)
+            addOcrFieldRow(createOcrField("", homeMinutesText, recognizedGlowCard = true), bonusField)
         }
         if (homeHasCashField) {
             val cashField = column().apply {
