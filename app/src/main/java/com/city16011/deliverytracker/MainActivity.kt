@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -966,15 +968,24 @@ class MainActivity : AppCompatActivity() {
                     true,
                     "#FBBF24"
                 ).apply {
-                    background = GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(
-                            Color.parseColor("#FFE53935"),
-                            Color.parseColor("#FFE53935"),
-                            Color.parseColor("#00E53935")
-                        )
-                    ).apply { cornerRadius = dp(6).toFloat() }
-                    setPadding(dp(6), dp(4), dp(6), dp(4))
+                    setTextColor(Color.WHITE)
+                    background = null
+                    setPadding(0, 0, 0, 0)
+                    addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                        if (view.width > 0 && view.height > 0) {
+                            (view as TextView).paint.shader = LinearGradient(
+                                0f, 0f, view.width.toFloat(), view.height.toFloat(),
+                                intArrayOf(
+                                    Color.parseColor("#FFE53935"),
+                                    Color.parseColor("#FFE53935"),
+                                    Color.parseColor("#00E53935")
+                                ),
+                                floatArrayOf(0f, 0.5f, 1f),
+                                Shader.TileMode.CLAMP
+                            )
+                            view.invalidate()
+                        }
+                    }
                 })
 
                 if (isStackGroup) {
