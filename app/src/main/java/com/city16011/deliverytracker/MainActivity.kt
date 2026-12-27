@@ -99,6 +99,9 @@ private object ExactUiTheme {
     val textSlate = Color.parseColor("#94A3B8")
 }
 
+private fun dp(value: Int): Int =
+    (value * android.content.res.Resources.getSystem().displayMetrics.density + 0.5f).toInt()
+
 private fun makeCtaPillDrawable(radiusDp: Int = 12) = GradientDrawable(
     GradientDrawable.Orientation.LEFT_RIGHT,
     intArrayOf(ExactUiTheme.ctaStart, ExactUiTheme.ctaMid, ExactUiTheme.ctaEnd)
