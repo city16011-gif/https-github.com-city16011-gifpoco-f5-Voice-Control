@@ -1,8 +1,8 @@
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="-11dp"
-    android:insetTop="-11dp"
-    android:insetRight="-11dp"
-    android:insetBottom="-11dp">
+    android:insetLeft="-16dp"
+    android:insetTop="-16dp"
+    android:insetRight="-16dp"
+    android:insetBottom="-16dp">
     <bitmap
         android:src="@drawable/app_icon_circle"
         android:gravity="fill" />
