@@ -4,10 +4,17 @@ import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -49,6 +56,21 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
+private enum class BottomNavTab(val label: String) {
+    HOME("主頁"),
+    STATS("統計"),
+    DONE("完成"),
+    SETTINGS("設定")
+}
+
+private data class BottomNavItemViews(
+    val container: LinearLayout,
+    val indicator: View,
+    val iconView: ImageView,
+    val labelView: TextView,
+    val tab: BottomNavTab
+)
+
 private object DashboardTheme {
     val bgTop = Color.parseColor("#0B0F17")
     val bgMid = Color.parseColor("#0D121D")
@@ -85,7 +107,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var backupManager: BackupManager
 
     private lateinit var contentContainer: NestedScrollView
-    private lateinit var navButtons: List<Button>
+    private lateinit var navItems: List<BottomNavItemViews>
     private var currentTab = 0 // 0:主頁, 1:統計, 2:完成, 3:設定
     private var statsRange = "TODAY" // TODAY | WEEK | BIWEEK | MONTH
     private var drawerExpanded = false
@@ -592,21 +614,42 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
-        val labels = listOf("主頁", "統計", "完成", "設定")
-        navButtons = labels.mapIndexed { idx, label ->
-            Button(this).apply {
-                text = label
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                isAllCaps = false
-                layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+        val tabs = BottomNavTab.values().toList()
+        navItems = tabs.mapIndexed { idx, tab ->
+            val indicator = View(this).apply {
+                setBackgroundColor(Color.parseColor("#F59E0B"))
+                visibility = View.INVISIBLE
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
+            }
+            val iconView = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { topMargin = dp(5) }
+            }
+            val labelView = TextView(this).apply {
+                text = tab.label
+                textSize = 11f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setPadding(0, dp(2), 0, 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.parseColor("#0B0F17"))
+                layoutParams = LinearLayout.LayoutParams(0, dp(58), 1f).apply {
                     if (idx > 0) marginStart = dp(6)
                 }
+                addView(indicator)
+                addView(iconView)
+                addView(labelView)
                 setOnClickListener {
                     currentTab = idx
                     renderCurrentTab()
                 }
-            }.also { bottomBar.addView(it) }
+            }
+            bottomBar.addView(item)
+            BottomNavItemViews(item, indicator, iconView, labelView, tab)
         }
         root.addView(contentContainer)
         root.addView(bottomBar)
@@ -621,10 +664,120 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavStyles() {
-        navButtons.forEachIndexed { idx, btn ->
-            applyTabState(btn, idx == currentTab)
+        navItems.forEachIndexed { idx, item ->
+            bindBottomNavItem(item.container, item.indicator, item.iconView, item.labelView, item.tab, idx == currentTab)
         }
     }
+
+    private fun makeNavIconDrawable(tab: BottomNavTab, selected: Boolean): Drawable =
+        object : Drawable() {
+            private val iconColor = Color.parseColor(if (selected) "#FBBF24" else "#94A3B8")
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = iconColor
+                style = Paint.Style.STROKE
+                strokeWidth = dp(2).toFloat()
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+
+            override fun draw(canvas: Canvas) {
+                val rect = RectF(bounds)
+                val cx = rect.centerX()
+                val cy = rect.centerY()
+                val s = minOf(rect.width(), rect.height()) * 0.36f
+                when (tab) {
+                    BottomNavTab.HOME -> {
+                        val path = Path().apply {
+                            moveTo(cx - s, cy)
+                            lineTo(cx, cy - s)
+                            lineTo(cx + s, cy)
+                            lineTo(cx + s * 0.72f, cy)
+                            lineTo(cx + s * 0.72f, cy + s * 0.85f)
+                            lineTo(cx - s * 0.72f, cy + s * 0.85f)
+                            lineTo(cx - s * 0.72f, cy)
+                            close()
+                        }
+                        paint.style = if (selected) Paint.Style.FILL else Paint.Style.STROKE
+                        canvas.drawPath(path, paint)
+                    }
+                    BottomNavTab.STATS -> {
+                        paint.style = Paint.Style.FILL
+                        val w = s * 0.36f
+                        val gap = s * 0.22f
+                        val baseY = cy + s * 0.82f
+                        canvas.drawRoundRect(RectF(cx - gap - 2*w, cy + s*0.08f, cx - gap - w, baseY), dp(2).toFloat(), dp(2).toFloat(), paint)
+                        canvas.drawRoundRect(RectF(cx - w/2, cy - s*0.62f, cx + w/2, baseY), dp(2).toFloat(), dp(2).toFloat(), paint)
+                        canvas.drawRoundRect(RectF(cx + gap + w, cy - s*0.18f, cx + gap + 2*w, baseY), dp(2).toFloat(), dp(2).toFloat(), paint)
+                    }
+                    BottomNavTab.DONE -> {
+                        paint.style = Paint.Style.STROKE
+                        canvas.drawRoundRect(RectF(cx-s*0.82f, cy-s*0.82f, cx+s*0.82f, cy+s*0.82f), dp(4).toFloat(), dp(4).toFloat(), paint)
+                        val check = Path().apply {
+                            moveTo(cx-s*0.42f, cy+s*0.02f)
+                            lineTo(cx-s*0.10f, cy+s*0.36f)
+                            lineTo(cx+s*0.48f, cy-s*0.34f)
+                        }
+                        canvas.drawPath(check, paint)
+                    }
+                    BottomNavTab.SETTINGS -> {
+                        paint.style = Paint.Style.STROKE
+                        canvas.drawCircle(cx, cy, s*0.42f, paint)
+                        for (i in 0 until 6) {
+                            val angle = Math.toRadians((i*60).toDouble())
+                            val x1 = cx + (kotlin.math.cos(angle)*s*0.62f).toFloat()
+                            val y1 = cy + (kotlin.math.sin(angle)*s*0.62f).toFloat()
+                            val x2 = cx + (kotlin.math.cos(angle)*s*0.92f).toFloat()
+                            val y2 = cy + (kotlin.math.sin(angle)*s*0.92f).toFloat()
+                            canvas.drawLine(x1, y1, x2, y2, paint)
+                        }
+                    }
+                }
+            }
+            override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+            override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+
+    private fun bindBottomNavItem(
+        container: LinearLayout,
+        indicator: View,
+        iconView: ImageView,
+        labelView: TextView,
+        tab: BottomNavTab,
+        selected: Boolean
+    ) {
+        container.setBackgroundColor(Color.parseColor("#0B0F17"))
+        indicator.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+        indicator.setBackgroundColor(Color.parseColor("#F59E0B"))
+        iconView.setImageDrawable(makeNavIconDrawable(tab, selected))
+        iconView.imageTintList = null
+        labelView.text = tab.label
+        labelView.setTextColor(Color.parseColor(if (selected) "#FBBF24" else "#94A3B8"))
+        labelView.setTypeface(labelView.typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+    }
+
+    private fun buildPreviewPlaceholder(context: android.content.Context): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(20), dp(16), dp(20))
+            val iconView = ImageView(context).apply {
+                setImageResource(android.R.drawable.ic_menu_gallery)
+                setColorFilter(Color.parseColor("#FBBF24"))
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            }
+            val titleView = TextView(context).apply {
+                text = "尚未選擇圖片"
+                setTextColor(Color.parseColor("#F8FAFC"))
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, 0)
+            }
+            addView(iconView)
+            addView(titleView)
+        }
 
     private fun formatElapsedText(startMs: Long): String {
         val seconds = ((System.currentTimeMillis() - startMs).coerceAtLeast(0L) / 1000L)
@@ -1264,44 +1417,7 @@ class MainActivity : AppCompatActivity() {
             previewCard.addView(previewFrame)
         } else {
             val previewFrame = createPreviewFrame()
-            val emptyContent = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(30), dp(20), dp(30), dp(20))
-            }
-            val previewIcon = ImageView(this).apply {
-                setImageResource(android.R.drawable.ic_menu_gallery)
-                setColorFilter(Color.parseColor("#FBBF24"))
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(5).toFloat()
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(2), Color.parseColor("#F59E0B"), dp(4).toFloat(), dp(3).toFloat())
-                }
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(dp(7), dp(7), dp(7), dp(7))
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                    bottomMargin = dp(12)
-                }
-            }
-            emptyContent.addView(previewIcon)
-            emptyContent.addView(TextView(this).apply {
-                text = "尚未選擇圖片"
-                gravity = Gravity.CENTER
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
-            })
-            emptyContent.addView(TextView(this).apply {
-                text = "截圖自動辨識"
-                gravity = Gravity.CENTER
-                textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(5) }
-            })
+            val emptyContent = buildPreviewPlaceholder(this)
             previewFrame.addView(emptyContent, 0, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
