@@ -965,7 +965,17 @@ class MainActivity : AppCompatActivity() {
                     13f,
                     true,
                     "#FBBF24"
-                ).apply { setPadding(0, dp(3), 0, 0) })
+                ).apply {
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            Color.parseColor("#FFE53935"),
+                            Color.parseColor("#FFE53935"),
+                            Color.parseColor("#00E53935")
+                        )
+                    ).apply { cornerRadius = dp(6).toFloat() }
+                    setPadding(dp(6), dp(4), dp(6), dp(4))
+                })
 
                 if (isStackGroup) {
                     val stateRow = LinearLayout(this).apply {
