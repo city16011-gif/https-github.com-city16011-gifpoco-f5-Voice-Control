@@ -171,6 +171,8 @@ class MainActivity : AppCompatActivity() {
     private var ocrFareText: String = ""
     // 僅控制主頁總額欄位的視覺辨識提示，不參與訂單或算帳資料。
     private var totalCardRecognized: Boolean = false
+    private var homeTotalCardView: View? = null
+    private var homeTotalAmountView: TextView? = null
     private var ocrKmText: String = ""
     private var ocrMinutesText: String = ""
     private var ocrBonusText: String = ""
@@ -272,13 +274,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun processLatestScreenshot() {
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         // 重載截圖一律由使用者從相簿選取未裁切原圖，再重新辨識並建立新訂單。
         openScreenshotPicker()
     }
 
     private fun processScreenshotUri(uri: Uri) {
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         ocrStatusText = "正在讀取最新截圖並辨識 Uber 小白卡..."
         Toast.makeText(this, ocrStatusText, Toast.LENGTH_SHORT).show()
         ScreenshotOcrParser.parseAndUpsertFromUri(this, uri, store, forceNewOrder = true) { result ->
@@ -338,7 +340,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 以訂單卡目前顯示的裁切圖，回推保留的原始截圖並重新裁切／辨識。 */
     private fun recropOriginalScreenshot(order: DeliveryOrder) {
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         val displayedOrder = cardDisplayOverrides[order.orderId] ?: order
         val croppedFile = File(displayedOrder.screenshotPath)
         if (!croppedFile.isFile || !croppedFile.name.startsWith("crop_")) {
@@ -535,6 +537,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun resetTotalCardRecognizedState() {
+        totalCardRecognized = false
+        val cardView = homeTotalCardView
+        val amountView = homeTotalAmountView
+        if (cardView != null && amountView != null) {
+            setTotalCardRecognizedState(cardView, amountView, recognized = false)
+        }
+    }
+
     /**
      * 使用前景描邊加光暈；原本 makeSlotDrawable() 背景完全保留。
      */
@@ -572,7 +583,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearOcrDisplay() {
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         latestOcrOrderId = ""
         ocrStatusText = "等待截圖或手動輸入"
         ocrFareText = ""
@@ -636,7 +647,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestScreenshotMonitorPermission() {
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES
         } else {
@@ -1020,7 +1031,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val targetCard = cardDisplayOverrides[currentOrderId] ?: return
-        totalCardRecognized = false
+        resetTotalCardRecognizedState()
         latestOcrOrderId = currentOrderId
         homePreviewOrderId = currentOrderId
         ocrStatusText = "互換資料已同步"
@@ -1040,6 +1051,8 @@ class MainActivity : AppCompatActivity() {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         homeTimerViews.clear()
+        homeTotalCardView = null
+        homeTotalAmountView = null
         val config = store.getLawConfig()
         val activeOrders = store.getActiveOrders()
         val allOrders = store.getAllOrders()
@@ -1699,6 +1712,8 @@ class MainActivity : AppCompatActivity() {
                 if (bonus) applyBonusGoldGradient(valueView)
                 addView(valueView)
                 if (totalAmountCard) {
+                    homeTotalCardView = this
+                    homeTotalAmountView = valueView
                     setTotalCardRecognizedState(this, valueView, titleView, totalCardRecognized)
                 }
             }
