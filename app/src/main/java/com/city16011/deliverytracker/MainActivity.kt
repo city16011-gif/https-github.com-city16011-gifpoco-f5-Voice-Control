@@ -1293,7 +1293,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.parseColor("#F8FAFC"))
             })
             emptyContent.addView(TextView(this).apply {
-                text = "支援 Foodpanda / Uber Eats 截圖自動辨識"
+                text = "截圖自動辨識"
                 gravity = Gravity.CENTER
                 textSize = 12f
                 setTextColor(Color.parseColor("#94A3B8"))
