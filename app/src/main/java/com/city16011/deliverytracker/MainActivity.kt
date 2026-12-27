@@ -547,7 +547,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_home_root)
+            background = makeBgGradient()
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         contentContainer = NestedScrollView(this).apply {
@@ -558,7 +558,7 @@ class MainActivity : AppCompatActivity() {
         }
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_home_root)
+            background = makeBgGradient()
             setPadding(dp(6), dp(6), dp(6), dp(10))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -590,12 +590,9 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
     }
 
-        private fun updateNavStyles() {
+    private fun updateNavStyles() {
         navButtons.forEachIndexed { idx, btn ->
-            val selected = idx == currentTab
-            btn.background = if (selected) homeGradientBg(10) else homeOutlineBg(10)
-            btn.elevation = if (selected) dp(3).toFloat() else 0f
-            btn.setTextColor(Color.parseColor(if (selected) "#FFFFFF" else "#A9C7D4"))
+            applyTabState(btn, idx == currentTab)
         }
     }
 
@@ -711,7 +708,7 @@ class MainActivity : AppCompatActivity() {
         val badgeTotal = DiffEngine.calcTotalLawDiffBadge(store)
 
         val orderSection = column().apply {
-            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_home_active_orders)?.mutate()
+            background = makeCardDrawable()
             setPadding(dp(12), dp(10), dp(12), dp(if (activeOrders.isNotEmpty()) 20 else 10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -727,7 +724,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
         orderTitleRow.addView(labelText("${activeOrders.size} 筆", 12f, true, "#CBD5E1").apply {
-            background = homePanelBg("#14283A")
+            background = makeSlotDrawable()
             setPadding(dp(8), dp(4), dp(8), dp(4))
         })
         orderTitleRow.isClickable = true
@@ -842,7 +839,7 @@ class MainActivity : AppCompatActivity() {
             }
             val isStackGroup = groupOrders.size >= 2
             val groupCard = column().apply {
-                background = homePanelBg(if (isStackGroup) "#17283A" else "#101E2C")
+                background = makeCardDrawable()
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -894,7 +891,7 @@ class MainActivity : AppCompatActivity() {
             groupOrders.forEachIndexed { index, order ->
                 val orderCard = if (isStackGroup) {
                     column().apply {
-                        background = homePanelBg("#17293A")
+                        background = makeSlotDrawable()
                         setPadding(dp(10), dp(8), dp(10), dp(8))
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -928,7 +925,7 @@ class MainActivity : AppCompatActivity() {
                 })
                 if (!isStackGroup) {
                     firstRow.addView(labelText("獨立單", 11f, true, "#CBD5E1").apply {
-                        background = homePanelBg("#14283A")
+                        background = makeSlotDrawable()
                         setPadding(dp(6), dp(3), dp(6), dp(3))
                     })
                 }
@@ -1102,7 +1099,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_home_order_create)?.mutate()
+            background = makeCardDrawable()
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1180,7 +1177,7 @@ class MainActivity : AppCompatActivity() {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-                background = homePanelBg("#07111D")
+                background = makeSlotDrawable()
             }
             homePreviewImageView = previewImage
             previewCard.addView(previewImage)
@@ -1195,7 +1192,7 @@ class MainActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
                 background = android.graphics.drawable.InsetDrawable(
-                    homeDashedPreviewBg(),
+                    makeDashedPreviewDrawable(),
                     dp(10), dp(10), dp(10), dp(10)
                 )
             })
@@ -1290,7 +1287,7 @@ class MainActivity : AppCompatActivity() {
         fun createOcrField(title: String, value: String, bonus: Boolean = false): LinearLayout =
             column().apply {
                 gravity = Gravity.CENTER
-                background = homePanelBg("#172A3B")
+                background = makeSlotDrawable()
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 if (title.isNotBlank()) {
@@ -1340,7 +1337,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val field = column().apply {
                     gravity = Gravity.CENTER
-                    background = homePanelBg("#172A3B")
+                    background = makeSlotDrawable()
                     setPadding(dp(8), dp(7), dp(8), dp(7))
                     val titleView = labelText(title, 14f, false, if (bonus) "#92400E" else "#94A3B8").apply {
                         gravity = Gravity.CENTER
@@ -1425,7 +1422,7 @@ class MainActivity : AppCompatActivity() {
         if (homeHasCashField) {
             val cashField = column().apply {
                 gravity = Gravity.CENTER
-                background = homePanelBg("#172A3B")
+                background = makeSlotDrawable()
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("收取現金", 14f, false, "#FBBF24").apply { gravity = Gravity.CENTER })
@@ -2394,27 +2391,69 @@ class MainActivity : AppCompatActivity() {
         setStroke(dp(1), Color.parseColor(strokeHex))
     }
 
+    // 主頁與底部導覽列共用的深藍黑／琥珀色動態樣式。
+    private fun makeBgGradient() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.parseColor("#0B0F17"), Color.parseColor("#0D121D"), Color.parseColor("#0E1420"))
+    )
+
+    private fun makeCardDrawable() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.parseColor("#151E2C"), Color.parseColor("#101722"))
+    ).apply {
+        cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), Color.parseColor("#66F59E0B"))
+    }
+
+    private fun makeSlotDrawable() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.parseColor("#121A27"), Color.parseColor("#0E141E"))
+    ).apply {
+        cornerRadius = dp(12).toFloat()
+        setStroke(dp(1), Color.parseColor("#55D97706"))
+    }
+
+    private fun makeDashedPreviewDrawable() = GradientDrawable().apply {
+        gradientType = GradientDrawable.RADIAL_GRADIENT
+        gradientRadius = dp(260).toFloat()
+        setGradientCenter(0.5f, 0.5f)
+        colors = intArrayOf(Color.parseColor("#1E2024"), Color.parseColor("#0E131C"))
+        cornerRadius = dp(14).toFloat()
+        setStroke((1.2f * resources.displayMetrics.density).toInt().coerceAtLeast(1),
+            Color.parseColor("#88F59E0B"), dp(6).toFloat(), dp(5).toFloat())
+    }
+
+    private fun makeActiveButtonDrawable() = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(Color.parseColor("#D97706"), Color.parseColor("#EA580C"), Color.parseColor("#B45309"))
+    ).apply {
+        cornerRadius = dp(12).toFloat()
+        setStroke(dp(1), Color.parseColor("#FBBF24"))
+    }
+
+    private fun makeInactiveButtonDrawable() = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.parseColor("#16202F"), Color.parseColor("#111824"))
+    ).apply {
+        cornerRadius = dp(12).toFloat()
+        setStroke(dp(1), Color.parseColor("#3394A3B8"))
+    }
+
+    private fun applyTabState(button: Button, selected: Boolean) {
+        button.background = if (selected) makeActiveButtonDrawable() else makeInactiveButtonDrawable()
+        button.elevation = if (selected) dp(3).toFloat() else 0f
+        button.setTextColor(Color.WHITE)
+        button.typeface = Typeface.DEFAULT_BOLD
+    }
+
     private fun homePanelBg(fillHex: String) =
         requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_card)).mutate()
 
-    private fun homeGradientBg(radiusDp: Int) =
-        requireNotNull(
-            ContextCompat.getDrawable(
-                this,
-                if (radiusDp >= 18) R.drawable.bg_home_primary_pill else R.drawable.bg_home_primary
-            )
-        ).mutate()
+    private fun homeGradientBg(radiusDp: Int) = makeActiveButtonDrawable()
 
-    private fun homeOutlineBg(radiusDp: Int) =
-        requireNotNull(
-            ContextCompat.getDrawable(
-                this,
-                if (radiusDp >= 18) R.drawable.bg_home_outline_pill else R.drawable.bg_home_outline
-            )
-        ).mutate()
+    private fun homeOutlineBg(radiusDp: Int) = makeInactiveButtonDrawable()
 
-    private fun homeDashedPreviewBg() =
-        requireNotNull(ContextCompat.getDrawable(this, R.drawable.bg_home_preview)).mutate()
+    private fun homeDashedPreviewBg() = makeDashedPreviewDrawable()
 
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date())
