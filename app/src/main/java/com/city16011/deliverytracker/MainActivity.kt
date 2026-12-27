@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -1133,6 +1134,141 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 1. 主頁：摘要、可捲動進行中小卡、獨立截圖預覽與辨識資料 */
+    private fun makePreviewFrameDrawable(
+        outerCornerDp: Float = 18f,
+        innerInsetDp: Float = 14f,
+        innerCornerDp: Float = 12f,
+        bracketLenDp: Float = 26f
+    ): Drawable = object : Drawable() {
+        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(6f).toFloat()
+            color = Color.parseColor("#26F59E0B")
+        }
+        private val outerBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.4f).toFloat()
+        }
+        private val bracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2.4f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.parseColor("#FBBF24")
+        }
+        private val dashedRectPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.2f).toFloat()
+            color = Color.parseColor("#6694A3B8")
+            pathEffect = DashPathEffect(floatArrayOf(dp(5f).toFloat(), dp(4f).toFloat()), 0f)
+        }
+        private val centerDashedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            color = Color.parseColor("#FBBF24")
+            pathEffect = DashPathEffect(floatArrayOf(dp(6f).toFloat(), dp(4f).toFloat()), 0f)
+        }
+
+        override fun draw(canvas: Canvas) {
+            val pad = dp(4f).toFloat()
+            val rect = RectF(bounds).apply { inset(pad, pad) }
+            val rOut = dp(outerCornerDp).toFloat()
+
+            bgPaint.shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                intArrayOf(
+                    Color.parseColor("#261D0F"),
+                    Color.parseColor("#121722"),
+                    Color.parseColor("#1D160C")
+                ),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            outerBorderPaint.shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                intArrayOf(
+                    Color.parseColor("#FDE68A"),
+                    Color.parseColor("#D97706"),
+                    Color.parseColor("#FBBF24")
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+
+            canvas.drawRoundRect(rect, rOut, rOut, glowPaint)
+            canvas.drawRoundRect(rect, rOut, rOut, bgPaint)
+            canvas.drawRoundRect(rect, rOut, rOut, outerBorderPaint)
+
+            val innerInset = dp(innerInsetDp).toFloat()
+            val innerRect = RectF(rect).apply { inset(innerInset, innerInset) }
+            canvas.drawRoundRect(innerRect, dp(innerCornerDp).toFloat(), dp(innerCornerDp).toFloat(), dashedRectPaint)
+
+            val bPad = dp(8f).toFloat()
+            val bRect = RectF(rect).apply { inset(bPad, bPad) }
+            val len = dp(bracketLenDp).toFloat()
+            val br = dp(12f).toFloat()
+
+            canvas.drawPath(Path().apply {
+                moveTo(bRect.left, bRect.top + len)
+                lineTo(bRect.left, bRect.top + br)
+                quadTo(bRect.left, bRect.top, bRect.left + br, bRect.top)
+                lineTo(bRect.left + len, bRect.top)
+            }, bracketPaint)
+
+            canvas.drawPath(Path().apply {
+                moveTo(bRect.right - len, bRect.top)
+                lineTo(bRect.right - br, bRect.top)
+                quadTo(bRect.right, bRect.top, bRect.right, bRect.top + br)
+                lineTo(bRect.right, bRect.top + len)
+            }, bracketPaint)
+
+            canvas.drawPath(Path().apply {
+                moveTo(bRect.left, bRect.bottom - len)
+                lineTo(bRect.left, bRect.bottom - br)
+                quadTo(bRect.left, bRect.bottom, bRect.left + br, bRect.bottom)
+                lineTo(bRect.left + len, bRect.bottom)
+            }, bracketPaint)
+
+            canvas.drawPath(Path().apply {
+                moveTo(bRect.right - len, bRect.bottom)
+                lineTo(bRect.right - br, bRect.bottom)
+                quadTo(bRect.right, bRect.bottom, bRect.right, bRect.bottom - br)
+                lineTo(bRect.right, bRect.bottom - len)
+            }, bracketPaint)
+
+            val boxSize = dp(44f).toFloat()
+            val cx = rect.exactCenterX()
+            val cy = rect.top + rect.height() * 0.34f
+            canvas.drawRoundRect(
+                RectF(cx - boxSize / 2f, cy - boxSize / 2f, cx + boxSize / 2f, cy + boxSize / 2f),
+                dp(8f).toFloat(),
+                dp(8f).toFloat(),
+                centerDashedPaint
+            )
+        }
+
+        override fun setAlpha(alpha: Int) {
+            bgPaint.alpha = alpha
+            glowPaint.alpha = (alpha * 0.15f).toInt()
+            outerBorderPaint.alpha = alpha
+            bracketPaint.alpha = alpha
+            dashedRectPaint.alpha = alpha
+            centerDashedPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(cf: ColorFilter?) {
+            outerBorderPaint.colorFilter = cf
+            bracketPaint.colorFilter = cf
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
     private fun buildHomePage(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1622,12 +1758,7 @@ class MainActivity : AppCompatActivity() {
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         fun createPreviewFrame(): android.widget.FrameLayout {
             val frame = android.widget.FrameLayout(this).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(16).toFloat()
-                    setColor(Color.parseColor("#14120E"))
-                    setStroke(dp(2), Color.parseColor("#D97706"))
-                }
+                background = makePreviewFrameDrawable()
                 layoutParams = LinearLayout.LayoutParams(dp(previewWidth), dp(previewHeight)).apply {
                     topMargin = dp(10)
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -1681,6 +1812,7 @@ class MainActivity : AppCompatActivity() {
                     canvas.drawPath(marksPath, markPaint)
                 }
             }
+            cornerMarks.visibility = View.GONE
             frame.addView(cornerMarks, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -3016,4 +3148,5 @@ class MainActivity : AppCompatActivity() {
         SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date())
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 }
