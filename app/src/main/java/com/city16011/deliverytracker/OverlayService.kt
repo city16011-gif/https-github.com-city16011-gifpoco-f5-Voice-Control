@@ -909,7 +909,11 @@ class OverlayService : Service() {
             if (bothLabels) dp(1) else if (hasDiffOnly) dp(3) else dp(9),
             if (bothLabels) dp(2) else if (hasDiffOnly) dp(3) else dp(7)
         )
-        bubble?.gravity = if (hasStack || hasCashOrder) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
+        bubble?.gravity = when {
+            hasStack || hasCashOrder -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            hasDiffOnly -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            else -> Gravity.CENTER
+        }
         bubble?.background = bubbleBlueBackground(hasExtraContent)
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
@@ -997,16 +1001,10 @@ class OverlayService : Service() {
         }
 
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
-        GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(
-                Color.rgb(190, 225, 255),
-                Color.rgb(105, 175, 240),
-                Color.rgb(45, 105, 185)
-            )
-        ).apply {
+        GradientDrawable().apply {
+            setColor(Color.rgb(18, 52, 86))
             cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
-            setStroke(dp(1), Color.rgb(205, 232, 255))
+            setStroke(dp(1), Color.rgb(49, 83, 119))
         }
 
     private fun updateTimers() {
