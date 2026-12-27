@@ -1241,7 +1241,7 @@ class MainActivity : AppCompatActivity() {
             }, bracketPaint)
 
             val boxSize = dp(44f).toFloat()
-            val cx = rect.exactCenterX()
+            val cx = rect.centerX()
             val cy = rect.top + rect.height() * 0.34f
             canvas.drawRoundRect(
                 RectF(cx - boxSize / 2f, cy - boxSize / 2f, cx + boxSize / 2f, cy + boxSize / 2f),
