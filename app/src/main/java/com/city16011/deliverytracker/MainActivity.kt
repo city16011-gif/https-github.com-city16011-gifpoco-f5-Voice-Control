@@ -1022,23 +1022,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildPreviewPlaceholder(context: android.content.Context): LinearLayout =
         LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(16), dp(20), dp(16), dp(20))
-            val iconView = ImageView(context).apply {
-                setImageResource(android.R.drawable.ic_menu_gallery)
-                setColorFilter(Color.parseColor("#FBBF24"))
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
-            }
             val titleView = TextView(context).apply {
                 text = "尚未選擇圖片"
                 setTextColor(Color.parseColor("#F8FAFC"))
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, 0)
             }
-            addView(iconView)
             addView(titleView)
         }
 
@@ -1167,13 +1158,6 @@ class MainActivity : AppCompatActivity() {
             color = Color.parseColor("#6694A3B8")
             pathEffect = DashPathEffect(floatArrayOf(dp(5f).toFloat(), dp(4f).toFloat()), 0f)
         }
-        private val centerDashedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2f).toFloat()
-            strokeCap = Paint.Cap.ROUND
-            color = Color.parseColor("#FBBF24")
-            pathEffect = DashPathEffect(floatArrayOf(dp(6f).toFloat(), dp(4f).toFloat()), 0f)
-        }
 
         override fun draw(canvas: Canvas) {
             val pad = dp(4f).toFloat()
@@ -1242,15 +1226,6 @@ class MainActivity : AppCompatActivity() {
                 lineTo(bRect.right, bRect.bottom - len)
             }, bracketPaint)
 
-            val boxSize = dp(44f).toFloat()
-            val cx = rect.centerX()
-            val cy = rect.top + rect.height() * 0.34f
-            canvas.drawRoundRect(
-                RectF(cx - boxSize / 2f, cy - boxSize / 2f, cx + boxSize / 2f, cy + boxSize / 2f),
-                dp(8f).toFloat(),
-                dp(8f).toFloat(),
-                centerDashedPaint
-            )
         }
 
         override fun setAlpha(alpha: Int) {
@@ -1259,7 +1234,6 @@ class MainActivity : AppCompatActivity() {
             outerBorderPaint.alpha = alpha
             bracketPaint.alpha = alpha
             dashedRectPaint.alpha = alpha
-            centerDashedPaint.alpha = alpha
         }
 
         override fun setColorFilter(cf: ColorFilter?) {
