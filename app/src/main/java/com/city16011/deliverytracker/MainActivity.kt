@@ -3068,6 +3068,12 @@ class MainActivity : AppCompatActivity() {
             color = Color.parseColor("#5538BDF8")
             maskFilter = BlurMaskFilter(dp(7f).toFloat(), BlurMaskFilter.Blur.NORMAL)
         }
+        private val innerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(12f).toFloat()
+            color = Color.parseColor("#4438BDF8")
+            maskFilter = BlurMaskFilter(dp(9f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+        }
         private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(1.2f).toFloat()
@@ -3079,6 +3085,17 @@ class MainActivity : AppCompatActivity() {
             val radius = dp(14f).toFloat()
             fill.setBounds(bounds)
             fill.draw(canvas)
+
+            // 只把柔和藍光限制在底板內緣，向內暈開，不覆蓋中央操作內容。
+            val innerRect = RectF(bounds).apply { inset(dp(2f).toFloat(), dp(2f).toFloat()) }
+            val innerPath = Path().apply {
+                addRoundRect(innerRect, radius, radius, Path.Direction.CW)
+            }
+            val saveCount = canvas.save()
+            canvas.clipPath(innerPath)
+            canvas.drawRoundRect(rect, radius, radius, innerGlowPaint)
+            canvas.restoreToCount(saveCount)
+
             canvas.drawRoundRect(rect, radius, radius, glowPaint)
             canvas.drawRoundRect(rect, radius, radius, borderPaint)
         }
