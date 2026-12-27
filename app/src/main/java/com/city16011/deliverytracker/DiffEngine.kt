@@ -63,6 +63,28 @@ object DiffEngine {
         return max(0.0, legalMinimum - baseFare)
     }
 
+    /** 依現有專法公式，計算基本報酬（扣加成後）達到差額門檻所需的總服務秒數。 */
+    fun calcOrderLawDiffThresholdSeconds(
+        order: DeliveryOrder,
+        groupOrderCount: Int = if (order.isStacked) 2 else 1
+    ): Long {
+        val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
+        val perMinuteRate = when (orderCount) {
+            1 -> 4.08
+            2 -> 5.30
+            3 -> 6.90
+            4 -> 7.75
+            5 -> 8.58
+            else -> 9.39
+        }
+        val baseFare = if (order.bonusAmount != null) {
+            (order.fare - order.bonusAmount).coerceAtLeast(0.0)
+        } else {
+            order.fare.coerceAtLeast(0.0)
+        }
+        return (max(45.0, baseFare) / perMinuteRate * 60.0).toLong().coerceAtLeast(0L)
+    }
+
     /** 總累計專法差額 = settledLawDiffTotal + sum(activeLawDiffMap)，送達不歸零 */
     fun calcTotalLawDiffBadge(store: OrderStore): Int {
         val config = store.getLawConfig()
