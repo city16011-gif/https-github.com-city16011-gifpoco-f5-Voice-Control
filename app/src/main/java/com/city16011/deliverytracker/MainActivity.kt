@@ -56,6 +56,12 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
+private enum class TopActionIcon {
+    LISTEN_SCREENSHOT,
+    RELOAD_SCREENSHOT,
+    SWAP_PHOTO
+}
+
 private enum class BottomNavTab(val label: String) {
     HOME("主頁"),
     STATS("統計"),
@@ -739,6 +745,86 @@ class MainActivity : AppCompatActivity() {
             override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
         }
 
+    private fun makeActionIconDrawable(
+        action: TopActionIcon,
+        tintColor: Int = Color.parseColor("#F8FAFC")
+    ): Drawable = object : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.8f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = tintColor
+        }
+
+        override fun draw(canvas: Canvas) {
+            val r = RectF(bounds)
+            val cx = r.exactCenterX()
+            val cy = r.exactCenterY()
+            val s = minOf(r.width(), r.height()) * 0.36f
+
+            when (action) {
+                TopActionIcon.LISTEN_SCREENSHOT -> {
+                    canvas.drawRoundRect(
+                        RectF(cx - s * 0.85f, cy - s * 0.65f, cx + s * 0.65f, cy + s * 0.75f),
+                        dp(3).toFloat(), dp(3).toFloat(), paint
+                    )
+                    canvas.drawArc(
+                        RectF(cx + s * 0.15f, cy - s * 0.95f, cx + s * 0.95f, cy - s * 0.15f),
+                        -75f, 75f, false, paint
+                    )
+                }
+                TopActionIcon.RELOAD_SCREENSHOT -> {
+                    canvas.drawArc(
+                        RectF(cx - s * 0.78f, cy - s * 0.78f, cx + s * 0.78f, cy + s * 0.78f),
+                        -35f, 285f, false, paint
+                    )
+                    val tipX = cx + s * 0.78f
+                    val tipY = cy
+                    canvas.drawLine(tipX - s * 0.28f, tipY - s * 0.25f, tipX, tipY, paint)
+                    canvas.drawLine(tipX + s * 0.28f, tipY - s * 0.25f, tipX, tipY, paint)
+                    val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.FILL
+                        color = tintColor
+                    }
+                    canvas.drawCircle(cx, cy, dp(2.2f).toFloat(), dotPaint)
+                }
+                TopActionIcon.SWAP_PHOTO -> {
+                    canvas.drawLine(cx - s * 0.8f, cy - s * 0.35f, cx + s * 0.8f, cy - s * 0.35f, paint)
+                    canvas.drawLine(cx + s * 0.45f, cy - s * 0.7f, cx + s * 0.8f, cy - s * 0.35f, paint)
+                    canvas.drawLine(cx + s * 0.45f, cy, cx + s * 0.8f, cy - s * 0.35f, paint)
+                    canvas.drawLine(cx + s * 0.8f, cy + s * 0.35f, cx - s * 0.8f, cy + s * 0.35f, paint)
+                    canvas.drawLine(cx - s * 0.45f, cy, cx - s * 0.8f, cy + s * 0.35f, paint)
+                    canvas.drawLine(cx - s * 0.45f, cy + s * 0.7f, cx - s * 0.8f, cy + s * 0.35f, paint)
+                }
+            }
+        }
+
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    private fun bindTopActionButton(
+        button: TextView,
+        action: TopActionIcon,
+        label: String,
+        primary: Boolean
+    ) {
+        button.text = label
+        // 沿用專案既有的主／次按鈕 Drawable，避免引入不存在的新樣式資源。
+        button.background = if (primary) homeGradientBg(12) else homeOutlineBg(12)
+        button.setTextColor(Color.parseColor("#F8FAFC"))
+        val iconSize = dp(18)
+        val icon = makeActionIconDrawable(
+            action = action,
+            tintColor = Color.parseColor(if (primary) "#FFFBEB" else "#FBBF24")
+        ).apply { setBounds(0, 0, iconSize, iconSize) }
+        button.compoundDrawablePadding = dp(6)
+        button.setCompoundDrawables(icon, null, null, null)
+    }
+
     private fun bindBottomNavItem(
         container: LinearLayout,
         indicator: View,
@@ -1300,7 +1386,7 @@ class MainActivity : AppCompatActivity() {
         actionRow.addView(actionButton("監聽新截圖") {
             requestScreenshotMonitorPermission()
         }.apply {
-            background = homeGradientBg(8)
+            bindTopActionButton(this, TopActionIcon.LISTEN_SCREENSHOT, "監聽新截圖", primary = true)
             elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
             minWidth = 0
@@ -1312,8 +1398,7 @@ class MainActivity : AppCompatActivity() {
             // 優先讀取相簿中最新的完整原始截圖；沒有可用原圖時才開啟相簿選圖。
             processLatestScreenshot()
         }.apply {
-            background = homeOutlineBg(8)
-            setTextColor(Color.parseColor("#B8DCE7"))
+            bindTopActionButton(this, TopActionIcon.RELOAD_SCREENSHOT, "重載截圖", primary = false)
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
             minWidth = 0
             minimumWidth = 0
@@ -1328,17 +1413,17 @@ class MainActivity : AppCompatActivity() {
             renderCurrentTab()
         }.apply {
             isEnabled = hasStackedOrders
+            bindTopActionButton(
+                this,
+                TopActionIcon.SWAP_PHOTO,
+                if (screenshotSwapModeEnabled) "取消互換" else "互換相片",
+                primary = false
+            )
+            setTextColor(Color.parseColor(if (hasStackedOrders) "#F8FAFC" else "#64748B"))
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(2), dp(8), dp(2), dp(8))
             textSize = 11f
-            setTextColor(Color.parseColor(if (hasStackedOrders) "#FFFFFF" else "#64748B"))
-            background = if (screenshotSwapModeEnabled && hasStackedOrders) {
-                homeGradientBg(8)
-            } else {
-                homeOutlineBg(8)
-            }
-            elevation = if (screenshotSwapModeEnabled && hasStackedOrders) dp(2).toFloat() else 0f
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
         })
 
