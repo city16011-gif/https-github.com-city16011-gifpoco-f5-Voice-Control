@@ -751,7 +751,7 @@ class MainActivity : AppCompatActivity() {
     ): Drawable = object : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = dp(1.8f).toFloat()
+            strokeWidth = dp(2).toFloat()
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
             color = tintColor
@@ -759,8 +759,8 @@ class MainActivity : AppCompatActivity() {
 
         override fun draw(canvas: Canvas) {
             val r = RectF(bounds)
-            val cx = r.exactCenterX()
-            val cy = r.exactCenterY()
+            val cx = r.centerX()
+            val cy = r.centerY()
             val s = minOf(r.width(), r.height()) * 0.36f
 
             when (action) {
@@ -787,7 +787,7 @@ class MainActivity : AppCompatActivity() {
                         style = Paint.Style.FILL
                         color = tintColor
                     }
-                    canvas.drawCircle(cx, cy, dp(2.2f).toFloat(), dotPaint)
+                    canvas.drawCircle(cx, cy, dp(2).toFloat(), dotPaint)
                 }
                 TopActionIcon.SWAP_PHOTO -> {
                     canvas.drawLine(cx - s * 0.8f, cy - s * 0.35f, cx + s * 0.8f, cy - s * 0.35f, paint)
