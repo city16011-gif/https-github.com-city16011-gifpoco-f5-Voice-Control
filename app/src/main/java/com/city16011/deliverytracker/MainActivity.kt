@@ -1261,14 +1261,13 @@ class MainActivity : AppCompatActivity() {
 
         // 加成文字使用亮金色漸層；只影響文字繪製，不更動欄位資料或尺寸。
         fun applyBonusGoldGradient(view: TextView) {
-            // 先設高亮金色作為備援；漸層 shader 正常時會覆蓋成金色漸層。
             view.setTextColor(Color.parseColor("#FFD54F"))
-            view.post {
-                val gradientWidth = view.width.toFloat()
-                    .coerceAtLeast(view.paint.measureText(view.text?.toString().orEmpty()))
-                if (gradientWidth > 0f) {
+            fun updateShader() {
+                val textWidth = view.paint.measureText(view.text?.toString().orEmpty())
+                val width = maxOf(view.width.toFloat() - view.paddingLeft - view.paddingRight, textWidth)
+                if (width > 0f) {
                     view.paint.shader = android.graphics.LinearGradient(
-                        0f, 0f, gradientWidth, 0f,
+                        0f, 0f, width, 0f,
                         intArrayOf(
                             Color.parseColor("#FFFFD7"),
                             Color.parseColor("#FFE45C"),
@@ -1281,6 +1280,7 @@ class MainActivity : AppCompatActivity() {
                     view.invalidate()
                 }
             }
+            view.post(::updateShader)
         }
 
         // 舊版欄位採自動換行的雙欄格狀排列；只重做外觀，不更動辨識資料。
