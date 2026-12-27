@@ -1619,6 +1619,25 @@ class MainActivity : AppCompatActivity() {
         ).toMutableList().apply {
             if (totalBonus > 0.0) add("加成收入" to "$" + totalBonus.toInt())
         }
+        // 統計頁加成文字沿用主頁相同的亮金色四段漸層；只改文字繪製顏色。
+        fun applyStatsBonusGoldGradient(view: TextView) {
+            view.setTextColor(DashboardTheme.goldFallback)
+            fun updateShader() {
+                val textWidth = view.paint.measureText(view.text?.toString().orEmpty())
+                val width = maxOf(view.width.toFloat() - view.paddingLeft - view.paddingRight, textWidth)
+                if (width > 0f) {
+                    view.paint.shader = android.graphics.LinearGradient(
+                        0f, 0f, width, 0f,
+                        DashboardTheme.bonusGradientColors,
+                        null,
+                        android.graphics.Shader.TileMode.CLAMP
+                    )
+                    view.invalidate()
+                }
+            }
+            view.post(::updateShader)
+        }
+
         metrics.chunked(2).forEach { rowMetrics ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1637,7 +1656,8 @@ class MainActivity : AppCompatActivity() {
                         text = metric.first
                         textSize = 13f
                         typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(if (metric.first == "加成收入") Color.parseColor("#92400E") else Color.parseColor("#94A3B8"))
+                        setTextColor(if (metric.first == "加成收入") DashboardTheme.goldFallback else Color.parseColor("#94A3B8"))
+                        if (metric.first == "加成收入") applyStatsBonusGoldGradient(this)
                     })
                     addView(TextView(this@MainActivity).apply {
                         text = metric.second
@@ -1645,11 +1665,12 @@ class MainActivity : AppCompatActivity() {
                         typeface = Typeface.DEFAULT_BOLD
                         setTextColor(
                             when {
-                                metric.first == "加成收入" -> Color.parseColor("#92400E")
+                                metric.first == "加成收入" -> DashboardTheme.goldFallback
                                 metric.first == "總收入" && netIncome < 0.0 -> Color.parseColor("#EF4444")
                                 else -> Color.parseColor("#F8FAFC")
                             }
                         )
+                        if (metric.first == "加成收入") applyStatsBonusGoldGradient(this)
                         setPadding(0, dp(5), 0, 0)
                     })
                 }
