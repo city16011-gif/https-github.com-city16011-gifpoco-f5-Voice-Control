@@ -639,21 +639,24 @@ class MainActivity : AppCompatActivity() {
         kmBox: View, kmTv: TextView, kmHit: Boolean, ratePerKm: Double?,
         minBox: View, minTv: TextView, minHit: Boolean
     ) {
-        amountBox.background = makeMetricBoxGlow(amountHit, "#FBBF24", "#40F59E0B", "#3A2B12")
-        amountTv.setTextColor(Color.parseColor(if (amountHit) "#FACC15" else "#94A3B8"))
-        amountTv.setShadowLayer(if (amountHit) dp(8).toFloat() else 0f, 0f, 0f, Color.parseColor("#88F59E0B"))
+        val amountActive = amountHit && amountTv.text.isNotBlank()
+        val kmActive = kmHit && kmTv.text.isNotBlank()
+        val minActive = minHit && minTv.text.isNotBlank()
+        val activeBorder = "#FBBF24"
+        val activeGlow = "#26F59E0B"
+        val activeTop = "#26231C"
 
-        val ok = (ratePerKm ?: 0.0) >= 18.0
-        kmBox.background = makeMetricBoxGlow(
-            kmHit,
-            if (ok) "#34D399" else "#F87171",
-            if (ok) "#3310B981" else "#33EF4444",
-            if (ok) "#113329" else "#331719"
-        )
-        kmTv.setTextColor(Color.parseColor(if (!kmHit) "#94A3B8" else if (ok) "#6EE7B7" else "#FCA5A5"))
+        amountBox.background = makeMetricBoxGlow(amountActive, activeBorder, activeGlow, activeTop)
+        kmBox.background = makeMetricBoxGlow(kmActive, activeBorder, activeGlow, activeTop)
+        minBox.background = makeMetricBoxGlow(minActive, activeBorder, activeGlow, activeTop)
 
-        minBox.background = makeMetricBoxGlow(minHit, "#FBBF24", "#26F59E0B", "#26231C")
-        minTv.setTextColor(Color.parseColor(if (minHit) "#F8FAFC" else "#94A3B8"))
+        listOf(amountTv, kmTv, minTv).forEach { textView ->
+            textView.setTextColor(Color.WHITE)
+            textView.setShadowLayer(
+                if (amountActive || kmActive || minActive) dp(1).toFloat() else 0f,
+                0f, 0f, Color.parseColor("#66FFFFFF")
+            )
+        }
     }
 
     private fun bindHomeMetricBoxes(hit: Boolean) {
@@ -2093,11 +2096,11 @@ class MainActivity : AppCompatActivity() {
         if (homeHasCashField) {
             val cashField = column().apply {
                 gravity = Gravity.CENTER
-                background = makeSlotDrawable()
+                background = makeMetricBoxGlow(true, "#FBBF24", "#26F59E0B", "#26231C")
                 setPadding(dp(10), dp(12), dp(10), dp(12))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(labelText("收取現金", 14f, false, "#FBBF24").apply { gravity = Gravity.CENTER })
-                val valueView = labelText(if (cashTotal > 0.0) "$" + cashTotal.toInt() else "等待輸入", 16f, true, "#F8FAFC").apply {
+                addView(labelText("收取現金", 14f, false, "#FFFFFF").apply { gravity = Gravity.CENTER })
+                val valueView = labelText(if (cashTotal > 0.0) "$" + cashTotal.toInt() else "等待輸入", 16f, true, "#FFFFFF").apply {
                     gravity = Gravity.CENTER
                 }
                 homeCashValueView = valueView
