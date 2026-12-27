@@ -841,7 +841,7 @@ class OverlayService : Service() {
             it.visibility = if (total > 0 && !expanded) View.VISIBLE else View.GONE
         }
 
-        val hasExtraContent = hasStack || hasCashOrder || total > 0
+        val hasExtraContent = hasStack || hasCashOrder || total > 0 || fastestThreshold != null
         bubbleCount?.let {
             val value = (active.size + if (ocrPreviewActive) 1 else 0).toString()
             if (it.text.toString() != value) it.text = value
