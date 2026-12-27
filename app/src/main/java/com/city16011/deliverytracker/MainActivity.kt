@@ -534,37 +534,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 整片卡面使用暖金漸層，並在卡片四周加柔和金色光暈。
+     * 金額辨識時保留深色卡面，只在圓角外框周圍呈現低亮度淡琥珀光暈。
      */
     private fun makeTotalCardGlowBackground(radiusDp: Int): Drawable = object : Drawable() {
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            shader = LinearGradient(
-                0f, 0f, 0f, dp(120).toFloat(),
-                Color.parseColor("#A66B16"),
-                Color.parseColor("#70420B"),
-                Shader.TileMode.CLAMP
-            )
+            color = Color.parseColor("#14120E")
         }
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(2).toFloat()
-            color = Color.parseColor("#FBBF24")
-            setShadowLayer(dp(10).toFloat(), 0f, 0f, Color.parseColor("#B3F59E0B"))
+            color = Color.parseColor("#80D99A35")
+            setShadowLayer(dp(8).toFloat(), 0f, 0f, Color.parseColor("#66D97706"))
         }
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(1).toFloat()
-            color = Color.parseColor("#FCD34D")
+            color = Color.parseColor("#665C4528")
         }
 
         override fun draw(canvas: Canvas) {
             val b = bounds
-            val rect = RectF(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
             val radius = dp(radiusDp).toFloat()
-            canvas.drawRoundRect(rect, radius, radius, glowPaint)
-            canvas.drawRoundRect(rect, radius, radius, fillPaint)
-            canvas.drawRoundRect(rect, radius, radius, strokePaint)
+            val glowRect = RectF(
+                b.left + dp(4).toFloat(), b.top + dp(4).toFloat(),
+                b.right - dp(4).toFloat(), b.bottom - dp(4).toFloat()
+            )
+            val fillRect = RectF(
+                b.left + dp(2).toFloat(), b.top + dp(2).toFloat(),
+                b.right - dp(2).toFloat(), b.bottom - dp(2).toFloat()
+            )
+            canvas.drawRoundRect(glowRect, radius, radius, glowPaint)
+            canvas.drawRoundRect(fillRect, radius, radius, fillPaint)
+            canvas.drawRoundRect(fillRect, radius, radius, strokePaint)
         }
 
         override fun setAlpha(alpha: Int) {
@@ -1828,12 +1830,12 @@ class MainActivity : AppCompatActivity() {
             }.let { value -> value }
             addOcrFieldRow(
                 createOcrField("", homeFareText, recognizedGlowCard = true),
-                createOcrField("", homeKmText, recognizedGlowCard = true)
+                createOcrField("", homeKmText)
             )
             val bonusField = createOcrField("含基本加成", homeBonusText, true).apply {
                 visibility = if (homeBonusText.isNotBlank()) View.VISIBLE else View.INVISIBLE
             }
-            addOcrFieldRow(createOcrField("", homeMinutesText, recognizedGlowCard = true), bonusField)
+            addOcrFieldRow(createOcrField("", homeMinutesText), bonusField)
         }
         if (homeHasCashField) {
             val cashField = column().apply {
