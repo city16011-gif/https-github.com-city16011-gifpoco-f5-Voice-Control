@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -1135,55 +1136,41 @@ class MainActivity : AppCompatActivity() {
     ): Drawable = object : Drawable() {
         private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
+            color = Color.TRANSPARENT
         }
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(6f).toFloat()
-            color = Color.parseColor("#26F59E0B")
+            color = Color.parseColor("#5538BDF8")
+            maskFilter = BlurMaskFilter(dp(6f).toFloat(), BlurMaskFilter.Blur.NORMAL)
         }
         private val outerBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = dp(1.4f).toFloat()
+            strokeWidth = dp(2.2f).toFloat()
+            color = Color.parseColor("#38BDF8")
         }
         private val bracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = dp(2.4f).toFloat()
+            strokeWidth = dp(2.2f).toFloat()
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.parseColor("#FBBF24")
+            color = Color.parseColor("#38BDF8")
+        }
+        private val innerHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1f).toFloat()
+            color = Color.parseColor("#B3E0F2FE")
         }
         private val dashedRectPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(1.2f).toFloat()
-            color = Color.parseColor("#6694A3B8")
-            pathEffect = DashPathEffect(floatArrayOf(dp(5f).toFloat(), dp(4f).toFloat()), 0f)
+            color = Color.parseColor("#B3E0F2FE")
+            pathEffect = DashPathEffect(floatArrayOf(dp(6f).toFloat(), dp(5f).toFloat()), 0f)
         }
 
         override fun draw(canvas: Canvas) {
-            val pad = dp(4f).toFloat()
-            val rect = RectF(bounds).apply { inset(pad, pad) }
+            val rect = RectF(bounds).apply { inset(dp(4f).toFloat(), dp(4f).toFloat()) }
             val rOut = dp(outerCornerDp).toFloat()
-
-            bgPaint.shader = LinearGradient(
-                rect.left, rect.top, rect.right, rect.bottom,
-                intArrayOf(
-                    Color.parseColor("#261D0F"),
-                    Color.parseColor("#121722"),
-                    Color.parseColor("#1D160C")
-                ),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            outerBorderPaint.shader = LinearGradient(
-                rect.left, rect.top, rect.right, rect.bottom,
-                intArrayOf(
-                    Color.parseColor("#FDE68A"),
-                    Color.parseColor("#D97706"),
-                    Color.parseColor("#FBBF24")
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
 
             canvas.drawRoundRect(rect, rOut, rOut, glowPaint)
             canvas.drawRoundRect(rect, rOut, rOut, bgPaint)
@@ -1191,6 +1178,12 @@ class MainActivity : AppCompatActivity() {
 
             val innerInset = dp(innerInsetDp).toFloat()
             val innerRect = RectF(rect).apply { inset(innerInset, innerInset) }
+            canvas.drawRoundRect(
+                RectF(innerRect).apply { inset(dp(2f).toFloat(), dp(2f).toFloat()) },
+                dp(innerCornerDp).toFloat(),
+                dp(innerCornerDp).toFloat(),
+                innerHighlightPaint
+            )
             canvas.drawRoundRect(innerRect, dp(innerCornerDp).toFloat(), dp(innerCornerDp).toFloat(), dashedRectPaint)
 
             val bPad = dp(8f).toFloat()
@@ -1225,20 +1218,23 @@ class MainActivity : AppCompatActivity() {
                 quadTo(bRect.right, bRect.bottom, bRect.right, bRect.bottom - br)
                 lineTo(bRect.right, bRect.bottom - len)
             }, bracketPaint)
-
         }
 
         override fun setAlpha(alpha: Int) {
             bgPaint.alpha = alpha
-            glowPaint.alpha = (alpha * 0.15f).toInt()
+            glowPaint.alpha = alpha
             outerBorderPaint.alpha = alpha
             bracketPaint.alpha = alpha
-            dashedRectPaint.alpha = alpha
+            innerHighlightPaint.alpha = (alpha * 0.7f).toInt()
+            dashedRectPaint.alpha = (alpha * 0.7f).toInt()
         }
 
         override fun setColorFilter(cf: ColorFilter?) {
+            glowPaint.colorFilter = cf
             outerBorderPaint.colorFilter = cf
             bracketPaint.colorFilter = cf
+            innerHighlightPaint.colorFilter = cf
+            dashedRectPaint.colorFilter = cf
         }
 
         @Deprecated("Deprecated in Java")
