@@ -1648,7 +1648,7 @@ class MainActivity : AppCompatActivity() {
         val latestScreenshotPath = latestScreenshotOrder?.screenshotPath
         homePreviewOrderId = latestScreenshotOrder?.orderId.orEmpty()
         val previewCard = column().apply {
-            background = makeCardDrawable()
+            background = makeOperationPanelDrawable()
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3052,6 +3052,51 @@ class MainActivity : AppCompatActivity() {
     ).apply {
         cornerRadius = dp(14).toFloat()
         setStroke(dp(1), DashboardTheme.cardStroke)
+    }
+
+    // 僅供主頁中間操作大底板使用：保留原卡片底色，只替換外框為冷藍燈光。
+    private fun makeOperationPanelDrawable(): Drawable = object : Drawable() {
+        private val fill = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(DashboardTheme.cardTop, DashboardTheme.cardBottom)
+        ).apply {
+            cornerRadius = dp(14).toFloat()
+        }
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(5f).toFloat()
+            color = Color.parseColor("#5538BDF8")
+            maskFilter = BlurMaskFilter(dp(7f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+        }
+        private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.2f).toFloat()
+            color = Color.parseColor("#6638BDF8")
+        }
+
+        override fun draw(canvas: Canvas) {
+            val rect = RectF(bounds).apply { inset(dp(4f).toFloat(), dp(4f).toFloat()) }
+            val radius = dp(14f).toFloat()
+            fill.setBounds(bounds)
+            fill.draw(canvas)
+            canvas.drawRoundRect(rect, radius, radius, glowPaint)
+            canvas.drawRoundRect(rect, radius, radius, borderPaint)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            fill.alpha = alpha
+            glowPaint.alpha = alpha
+            borderPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            fill.colorFilter = colorFilter
+            glowPaint.colorFilter = colorFilter
+            borderPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     private fun makeSlotDrawable() = GradientDrawable(
