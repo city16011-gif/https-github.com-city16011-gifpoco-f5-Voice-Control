@@ -976,9 +976,9 @@ class MainActivity : AppCompatActivity() {
                             (view as TextView).paint.shader = LinearGradient(
                                 0f, 0f, view.width.toFloat(), view.height.toFloat(),
                                 intArrayOf(
-                                    Color.parseColor("#FFE53935"),
-                                    Color.parseColor("#FFE53935"),
-                                    Color.parseColor("#00E53935")
+                                    Color.parseColor("#FFFF8A00"),
+                                    Color.parseColor("#FFFF8A00"),
+                                    Color.parseColor("#00FF8A00")
                                 ),
                                 floatArrayOf(0f, 0.5f, 1f),
                                 Shader.TileMode.CLAMP
