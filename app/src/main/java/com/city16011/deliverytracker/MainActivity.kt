@@ -1547,7 +1547,7 @@ class MainActivity : AppCompatActivity() {
                     color = Color.parseColor("#FBBF24")
                     style = android.graphics.Paint.Style.STROKE
                     strokeWidth = dp(3).toFloat()
-                    strokeCap = android.graphics.Paint.Cap.SQUARE
+                    strokeCap = android.graphics.Paint.Cap.ROUND
                 }
 
                 override fun onDraw(canvas: android.graphics.Canvas) {
