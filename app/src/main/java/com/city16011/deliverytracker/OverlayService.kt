@@ -225,7 +225,7 @@ class OverlayService : Service() {
 
         val diffBadge = TextView(this).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 215, 80))
+            setTextColor(Color.rgb(255, 170, 0))
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
@@ -829,7 +829,7 @@ class OverlayService : Service() {
         val badgeValue = if (total > 0) "+\$" + total else ""
         bubbleDiffBadge?.let {
             if (it.text.toString() != badgeValue) it.text = badgeValue
-            it.setTextColor(Color.rgb(255, 215, 80))
+            it.setTextColor(Color.rgb(255, 170, 0))
             it.tag = total > 0
             it.visibility = if (total > 0 && !expanded) View.VISIBLE else View.GONE
         }
@@ -873,12 +873,17 @@ class OverlayService : Service() {
         } else if (hasStatusLabels) {
             maxOf(contentWidth + dp(26), ballWidthForCount(displayedCount))
         } else if (hasExtraContent) {
-            maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
+            if (total > 0 && !hasStatusLabels) {
+                maxOf(contentWidth + dp(6), contentHeight + dp(6))
+            } else {
+                maxOf(contentWidth + dp(26), contentHeight + extraVerticalSpace)
+            }
         } else ballWidthForCount(displayedCount)
         val ballHeight = if (hasStatusLabels) {
             contentHeight + extraVerticalSpace
         } else if (hasExtraContent) {
-            maxOf(contentHeight + extraVerticalSpace, ballWidth)
+            if (total > 0 && !hasStatusLabels) ballWidth
+            else maxOf(contentHeight + extraVerticalSpace, ballWidth)
         } else ballHeightForCount(displayedCount)
 
         var ballSizeChanged = false
@@ -897,9 +902,15 @@ class OverlayService : Service() {
             if (it.text.toString() != value) it.text = value
             it.visibility = if (hasCashOrder) View.VISIBLE else View.GONE
         }
-        bubble?.setPadding(if (bothLabels) dp(1) else dp(9), if (hasStack || hasCashOrder) dp(0) else dp(7), if (bothLabels) dp(1) else dp(9), if (bothLabels) dp(2) else dp(7))
+        val hasDiffOnly = total > 0 && !hasStatusLabels
+        bubble?.setPadding(
+            if (bothLabels) dp(1) else if (hasDiffOnly) dp(3) else dp(9),
+            if (hasStack || hasCashOrder) dp(0) else if (hasDiffOnly) dp(3) else dp(7),
+            if (bothLabels) dp(1) else if (hasDiffOnly) dp(3) else dp(9),
+            if (bothLabels) dp(2) else if (hasDiffOnly) dp(3) else dp(7)
+        )
         bubble?.gravity = if (hasStack || hasCashOrder) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
-        bubble?.background = bubbleBlueBackground(hasStatusLabels)
+        bubble?.background = bubbleBlueBackground(hasExtraContent)
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
