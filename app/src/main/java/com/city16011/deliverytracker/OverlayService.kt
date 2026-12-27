@@ -562,7 +562,15 @@ class OverlayService : Service() {
                     setTextColor(Color.rgb(255, 215, 80))
                     textSize = 13f
                     typeface = Typeface.DEFAULT_BOLD
-                    setPadding(0, dp(2), 0, dp(2))
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            Color.parseColor("#FFE53935"),
+                            Color.parseColor("#FFE53935"),
+                            Color.parseColor("#00E53935")
+                        )
+                    ).apply { cornerRadius = dp(6).toFloat() }
+                    setPadding(dp(6), dp(3), dp(6), dp(3))
                 })
                 val lawDiff = DiffEngine.calcOrderLawDiff(
                     order,
