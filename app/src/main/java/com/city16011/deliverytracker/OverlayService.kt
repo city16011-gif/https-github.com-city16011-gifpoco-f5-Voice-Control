@@ -8,6 +8,8 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Shader
@@ -55,6 +57,15 @@ class OverlayService : Service() {
     private var bubbleStack: TextView? = null
     private var bubbleCash: TextView? = null
     private var bubbleDiffBadge: TextView? = null
+    private var idleGoldSweepDrawable: IdleGoldSweepDrawable? = null
+    private var idleGoldSweepActive = false
+    private val idleGoldSweepTick = object : Runnable {
+        override fun run() {
+            if (!idleGoldSweepActive) return
+            idleGoldSweepDrawable?.invalidateSelf()
+            handler.postDelayed(this, 16L)
+        }
+    }
     private var panelHeader: LinearLayout? = null
     private var panelBadge: TextView? = null
     private var scroll: ScrollView? = null
@@ -147,6 +158,7 @@ class OverlayService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         handler.removeCallbacks(tick)
+        stopIdleGoldSweep()
         detachSafely()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -155,6 +167,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        stopIdleGoldSweep()
         detachSafely()
         super.onDestroy()
     }
@@ -835,6 +848,8 @@ class OverlayService : Service() {
         }
 
         val hasExtraContent = hasStack || hasCashOrder || total > 0
+        val displayedCount = active.size + if (ocrPreviewActive) 1 else 0
+        updateIdleGoldSweep(displayedCount == 0, hasExtraContent)
         bubbleCount?.let {
             val value = (active.size + if (ocrPreviewActive) 1 else 0).toString()
             if (it.text.toString() != value) it.text = value
@@ -845,7 +860,6 @@ class OverlayService : Service() {
                 else -> 20f
             }
         }
-        val displayedCount = active.size + if (ocrPreviewActive) 1 else 0
         val countTextWidth = bubbleCount?.let { it.paint.measureText(displayedCount.toString()).toInt() } ?: dp(20)
         val stackWidth = if (hasStack) (bubbleStack?.paint?.measureText("夾疊")?.toInt() ?: 0) else 0
         val cashWidth = if (hasCashOrder) (bubbleCash?.paint?.measureText("現金")?.toInt() ?: 0) else 0
@@ -914,7 +928,9 @@ class OverlayService : Service() {
             hasDiffOnly -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             else -> Gravity.CENTER
         }
-        bubble?.background = bubbleBlueBackground(hasExtraContent)
+        if (displayedCount > 0) {
+            bubble?.background = bubbleBlueBackground(hasExtraContent)
+        }
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
@@ -999,6 +1015,79 @@ class OverlayService : Service() {
             cornerRadius = dp(999).toFloat()
             setStroke(dp(1), Color.rgb(255, 225, 125))
         }
+
+    private fun updateIdleGoldSweep(idle: Boolean, hasExtraContent: Boolean) {
+        val ball = bubble ?: return
+        if (idle) {
+            if (idleGoldSweepDrawable == null) {
+                idleGoldSweepDrawable = IdleGoldSweepDrawable()
+                ball.background = idleGoldSweepDrawable
+            }
+            if (!idleGoldSweepActive) {
+                idleGoldSweepActive = true
+                handler.removeCallbacks(idleGoldSweepTick)
+                handler.post(idleGoldSweepTick)
+            }
+        } else {
+            stopIdleGoldSweep()
+            idleGoldSweepDrawable = null
+            ball.background = bubbleBlueBackground(hasExtraContent)
+        }
+    }
+
+    private fun stopIdleGoldSweep() {
+        idleGoldSweepActive = false
+        handler.removeCallbacks(idleGoldSweepTick)
+        idleGoldSweepDrawable = null
+    }
+
+    private inner class IdleGoldSweepDrawable : android.graphics.drawable.Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val cycleMs = 680L
+
+        override fun draw(canvas: Canvas) {
+            val bounds = bounds
+            val width = bounds.width().toFloat()
+            val height = bounds.height().toFloat()
+            if (width <= 0f || height <= 0f) return
+
+            val save = canvas.save()
+            canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+            canvas.clipOval(0f, 0f, width, height)
+
+            val beamWidth = width * 0.84f
+            val progress = (android.os.SystemClock.uptimeMillis() % cycleMs).toFloat() / cycleMs
+            val beamLeft = -beamWidth + (width + beamWidth) * progress
+            paint.shader = LinearGradient(
+                beamLeft, 0f, beamLeft + beamWidth, 0f,
+                intArrayOf(
+                    Color.TRANSPARENT,
+                    Color.argb(145, 255, 190, 65),
+                    Color.rgb(255, 225, 135),
+                    Color.argb(225, 255, 190, 65),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.22f, 0.5f, 0.76f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(beamLeft, 0f, beamLeft + beamWidth, height, paint)
+            paint.shader = null
+
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp(1).toFloat()
+            paint.color = Color.argb(150, 255, 205, 95)
+            canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
+                width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
+            paint.style = Paint.Style.FILL
+            canvas.restoreToCount(save)
+        }
+
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+            paint.colorFilter = colorFilter
+        }
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
 
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
         GradientDrawable().apply {
@@ -1114,6 +1203,7 @@ class OverlayService : Service() {
         formatClock(((nowMs - startMs) / 1000L).coerceAtLeast(0L))
 
     private fun detachSafely() {
+        stopIdleGoldSweep()
         dismissImagePopup()
         val target = root ?: return
         attached = false
