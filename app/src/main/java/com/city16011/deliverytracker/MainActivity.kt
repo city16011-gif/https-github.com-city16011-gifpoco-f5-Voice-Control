@@ -2625,8 +2625,8 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("${completedDate}#${dayOrders.size - index}｜${o.storeName}", 14f, true, "#E2E8F0"))
                 addView(labelText(
-                    if (expanded) "訂單：${o.displayOrderId.ifBlank { o.orderId }}\\n資費：${o.fare.toInt()}｜$paymentText\\n公里：${o.distanceKm} km"
-                    else "資費 ${o.fare.toInt()}｜$paymentText",
+                    if (expanded) "訂單：${o.displayOrderId.ifBlank { o.orderId }}\\n資費：${o.fare.toInt()}｜$paymentText\\n公里：${o.distanceKm} km\\n本單補差額：${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}"
+                    else "資費 ${o.fare.toInt()}｜$paymentText｜補差額 ${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.0f", it) } ?: "未留存"}",
                     12f, false, "#94A3B8"
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
