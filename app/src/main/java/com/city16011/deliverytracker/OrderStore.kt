@@ -123,6 +123,7 @@ class OrderStore(private val context: Context) {
         loadFromDisk()
         pruneOlderThanThreeMonths()
         initializeCumulativeTotalIncome()
+        initializeLastWeekStatsSnapshot()
     }
 
     private fun weeklyTotalIncomeBoundary(nowMs: Long): Long {
@@ -222,6 +223,20 @@ class OrderStore(private val context: Context) {
             editor.putString("last_week_stats_snapshot", snapshot.toJson().toString())
         }
         editor.apply()
+        if (snapshot == null) initializeLastWeekStatsSnapshot()
+    }
+
+    /** 升級或還原舊版備份時，先用既有上週訂單建立初始快照。 */
+    private fun initializeLastWeekStatsSnapshot(nowMs: Long = System.currentTimeMillis()) {
+        if (prefs.contains("last_week_stats_snapshot")) return
+        val currentBoundary = weeklyTotalIncomeBoundary(nowMs)
+        val previousBoundary = currentBoundary - 7L * 24L * 60L * 60L * 1000L
+        // 讓初始快照以訂單資料計算上週總收入，不誤用本週正在累計的金額。
+        savePreviousWeekStatsSnapshot(
+            previousBoundary - 7L * 24L * 60L * 60L * 1000L,
+            currentBoundary,
+            0.0
+        )
     }
 
     private fun savePreviousWeekStatsSnapshot(
