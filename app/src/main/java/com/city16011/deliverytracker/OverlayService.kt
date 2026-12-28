@@ -651,9 +651,9 @@ class OverlayService : Service() {
                         marginStart = -dp(10)
                     })
                     val cashInput = EditText(this).apply {
-                        var confirmedCashText = if (order.cashCollected > 0.0) money(order.cashCollected) else ""
+                        var confirmedCashText = ""
                         var editingCash = false
-                        hint = "金額"
+                        hint = ""
                         setTextColor(Color.WHITE)
                         setHintTextColor(Color.LTGRAY)
                         textSize = 14f
