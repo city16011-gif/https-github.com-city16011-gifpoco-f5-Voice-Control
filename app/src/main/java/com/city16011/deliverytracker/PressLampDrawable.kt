@@ -122,3 +122,73 @@ internal class PressLampDrawable(
     @Suppress("DEPRECATION")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
+
+
+/**
+ * 常駐檯燈效果：保留按鈕原本的上下底色，只加上緣燈線與框內向下淡出的光束。
+ */
+internal class MetricActionLampDrawable(
+    private val startColor: Int,
+    private val endColor: Int,
+    private val lampColor: Int,
+    private val density: Float
+) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var drawableAlpha = 255
+    private var drawableColorFilter: android.graphics.ColorFilter? = null
+
+    override fun draw(canvas: Canvas) {
+        val rect = RectF(bounds)
+        if (rect.width() <= 0f || rect.height() <= 0f) return
+        val radius = rect.height() / 2f
+
+        paint.alpha = drawableAlpha
+        paint.colorFilter = drawableColorFilter
+        paint.shader = LinearGradient(
+            rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+            startColor, endColor, Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(rect, radius, radius, paint)
+
+        val save = canvas.save()
+        canvas.clipPath(Path().apply {
+            addRoundRect(rect, radius, radius, Path.Direction.CW)
+        })
+
+        paint.shader = LinearGradient(
+            rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+            intArrayOf(
+                Color.argb(105, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor)),
+                Color.argb(48, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor)),
+                Color.argb(0, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor))
+            ),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(rect, radius, radius, paint)
+
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2f * density
+        paint.strokeCap = Paint.Cap.BUTT
+        paint.color = lampColor
+        paint.alpha = drawableAlpha
+        canvas.drawLine(rect.left, rect.top + density, rect.right, rect.top + density, paint)
+        paint.style = Paint.Style.FILL
+        canvas.restoreToCount(save)
+        paint.shader = null
+    }
+
+    override fun setAlpha(alpha: Int) {
+        drawableAlpha = alpha.coerceIn(0, 255)
+        invalidateSelf()
+    }
+
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+        drawableColorFilter = colorFilter
+        invalidateSelf()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
