@@ -1,5 +1,6 @@
 package com.city16011.deliverytracker
 
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -22,19 +23,25 @@ object DiffEngine {
         return !serviceDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
     }
 
-    /** 116 年依 205 元最低時薪 × 1.25 換算每分鐘；夾疊倍率沿用既有級距比例。 */
-    private fun perMinuteRate(orderCount: Int, isYear116: Boolean): Double {
-        val legacyRate = when (orderCount) {
-            1 -> 4.08
-            2 -> 5.30
-            3 -> 6.90
-            4 -> 7.75
-            5 -> 8.58
-            else -> 9.39
-        }
-        if (!isYear116) return legacyRate
-        val stackedMultiplier = legacyRate / 4.08
-        return (205.0 * 1.25 / 60.0) * stackedMultiplier
+    /** 115 年沿用既有差額級距；116 年法定標準改為每筆訂單獨立計算。 */
+    private fun perMinuteRate(orderCount: Int): Double = when (orderCount) {
+        1 -> 4.08
+        2 -> 5.30
+        3 -> 6.90
+        4 -> 7.75
+        5 -> 8.58
+        else -> 9.39
+    }
+
+    /** 116 年法定最低基本報酬：服務時間按分鐘計，未滿 30 秒不計、30 秒以上進 1 分鐘。 */
+    private fun calcYear116LegalMinimum(serviceDurationMs: Long): Double {
+        val wholeMinutes = serviceDurationMs / 60_000L
+        val remainderMs = serviceDurationMs % 60_000L
+        val serviceMinutes = wholeMinutes + if (remainderMs >= 30_000L) 1L else 0L
+        val rawAmount = serviceMinutes * 205.0 * 1.25 / 60.0
+        val twoDecimals = ceil(rawAmount * 100.0 - 1e-9) / 100.0
+        val oneDecimal = ceil(twoDecimals * 10.0 - 1e-9) / 10.0
+        return max(47.1, oneDecimal)
     }
 
     /** 每公里單價 */
@@ -66,12 +73,14 @@ object DiffEngine {
         nowMs: Long = System.currentTimeMillis(),
         groupOrderCount: Int = if (order.isStacked) 2 else 1
     ): Double {
-        val serviceMinutes = calcOrderServiceDurationMs(order, nowMs) / 60_000.0
+        val serviceDurationMs = calcOrderServiceDurationMs(order, nowMs)
         val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
         val isYear116 = isYear116Order(order)
-        val perMinuteRate = perMinuteRate(orderCount, isYear116)
-        val minimumPerOrder = if (isYear116) 47.1 else 45.0
-        val legalMinimum = max(minimumPerOrder, perMinuteRate * serviceMinutes)
+        val legalMinimum = if (isYear116) {
+            calcYear116LegalMinimum(serviceDurationMs)
+        } else {
+            max(45.0, perMinuteRate(orderCount) * (serviceDurationMs / 60_000.0))
+        }
         // 每筆訂單若 OCR 有辨識到「基本報酬加成」金額，先從該筆訂單總額扣除。
         val baseFare = if (order.bonusAmount != null) {
             (order.fare - order.bonusAmount).coerceAtLeast(0.0)
@@ -88,14 +97,22 @@ object DiffEngine {
     ): Long {
         val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
         val isYear116 = isYear116Order(order)
-        val perMinuteRate = perMinuteRate(orderCount, isYear116)
+        val rate = perMinuteRate(orderCount)
         val minimumPerOrder = if (isYear116) 47.1 else 45.0
         val baseFare = if (order.bonusAmount != null) {
             (order.fare - order.bonusAmount).coerceAtLeast(0.0)
         } else {
             order.fare.coerceAtLeast(0.0)
         }
-        return (max(minimumPerOrder, baseFare) / perMinuteRate * 60.0).toLong().coerceAtLeast(0L)
+        if (isYear116) {
+            val target = max(minimumPerOrder, baseFare)
+            var minutes = 0L
+            while (calcYear116LegalMinimum(minutes * 60_000L) < target && minutes < 100_000L) {
+                minutes++
+            }
+            return minutes * 60L
+        }
+        return (max(minimumPerOrder, baseFare) / rate * 60.0).toLong().coerceAtLeast(0L)
     }
 
     /** 總累計專法差額 = settledLawDiffTotal + sum(activeLawDiffMap)，送達不歸零 */
