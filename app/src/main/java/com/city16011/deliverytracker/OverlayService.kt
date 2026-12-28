@@ -509,14 +509,41 @@ class OverlayService : Service() {
                                 clipToPadding = true
                                 setPadding(0, dp(6), 0, dp(4))
                             }
+                            val imageFrame = android.widget.FrameLayout(this).apply {
+                                layoutParams = LinearLayout.LayoutParams(-1, dp(132))
+                            }
+                            val imageBacking = android.view.View(this).apply {
+                                setBackgroundColor(Color.rgb(12, 18, 28))
+                            }
+                            imageFrame.addView(
+                                imageBacking,
+                                android.widget.FrameLayout.LayoutParams(-1, -1, android.view.Gravity.CENTER)
+                            )
                             val preview = ImageView(this).apply {
                                 setImageBitmap(bitmap)
                                 scaleType = ImageView.ScaleType.FIT_CENTER
-                                layoutParams = LinearLayout.LayoutParams(-1, dp(132))
-                                setBackgroundColor(Color.rgb(12, 18, 28))
+                                layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                                setBackgroundColor(Color.TRANSPARENT)
+                            }
+                            imageFrame.addView(preview)
+                            imageFrame.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                                val frameWidth = view.width
+                                val frameHeight = view.height
+                                if (frameWidth > 0 && frameHeight > 0 && bitmap.width > 0 && bitmap.height > 0) {
+                                    val fittedWidth = minOf(
+                                        frameWidth.toFloat(),
+                                        frameHeight.toFloat() * bitmap.width.toFloat() / bitmap.height.toFloat()
+                                    ).toInt().coerceAtLeast(1)
+                                    val backingParams = imageBacking.layoutParams as android.widget.FrameLayout.LayoutParams
+                                    if (backingParams.width != fittedWidth) {
+                                        backingParams.width = fittedWidth
+                                        backingParams.gravity = android.view.Gravity.CENTER
+                                        imageBacking.layoutParams = backingParams
+                                    }
+                                }
                             }
                             preview.setOnClickListener { showImagePopup(preview) }
-                            imageRow.addView(preview)
+                            imageRow.addView(imageFrame)
                             card.addView(imageRow)
                         }
                     }
