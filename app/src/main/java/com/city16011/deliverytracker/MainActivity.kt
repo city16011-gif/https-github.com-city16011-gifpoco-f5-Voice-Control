@@ -712,9 +712,9 @@ class MainActivity : AppCompatActivity() {
         val kmActive = kmHit && kmTv.text.isNotBlank()
         val minActive = minHit && minTv.text.isNotBlank()
 
-        val kmValue = Regex("""\\d+(?:\\.\\d+)?""")
+        val kmValue = Regex("""\d+(?:\.\d+)?""")
             .find(kmTv.text.toString())?.value?.toDoubleOrNull()
-        val minValue = Regex("""\\d+(?:\\.\\d+)?""")
+        val minValue = Regex("""\d+(?:\.\d+)?""")
             .find(minTv.text.toString())?.value?.toDoubleOrNull()
 
         val amountColor = "#FBBF24" // 金額：黃色
