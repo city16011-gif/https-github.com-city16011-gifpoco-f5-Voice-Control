@@ -1076,7 +1076,7 @@ class MainActivity : AppCompatActivity() {
     ) {
         button.text = label
         // 沿用專案既有的主／次按鈕 Drawable，避免引入不存在的新樣式資源。
-        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(Color.parseColor("#F59E0B"), resources.displayMetrics.density) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
+        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(homeGradientBg(12), intArrayOf(DashboardTheme.activeStart, DashboardTheme.activeMid, DashboardTheme.activeEnd), DashboardTheme.activeStroke, resources.displayMetrics.density) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
         button.setTextColor(Color.parseColor("#F8FAFC"))
         val iconSize = dp(18)
         val icon = makeActionIconDrawable(
@@ -3493,89 +3493,85 @@ class MainActivity : AppCompatActivity() {
 }
 
 private class MainActionCapsuleLineDrawable(
-    private val lineColor: Int,
+    private val base: Drawable,
+    private val lampColors: IntArray,
+    private val frameColor: Int,
     density: Float
-) : android.graphics.drawable.Drawable() {
-    private val frameWidth = 1f * density
+) : Drawable() {
     private val lineWidth = 2.5f * density
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.FILL
-        color = android.graphics.Color.parseColor("#111620")
-    }
     private val beamPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val framePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE
-        strokeWidth = frameWidth
-        color = android.graphics.Color.rgb(105, 119, 137)
+        strokeWidth = 1f * density
+        color = frameColor
     }
 
     override fun draw(canvas: android.graphics.Canvas) {
         val b = bounds
         if (b.width() <= 0 || b.height() <= 0) return
-        val rect = android.graphics.RectF(
-            b.left + frameWidth / 2f,
-            b.top + frameWidth / 2f,
-            b.right - frameWidth / 2f,
-            b.bottom - frameWidth / 2f
-        )
+        base.bounds = b
+        base.draw(canvas)
+
+        val rect = android.graphics.RectF(b)
         val radius = rect.height() / 2f
         val clip = android.graphics.Path().apply {
             addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW)
         }
-
-        canvas.drawRoundRect(rect, radius, radius, fillPaint)
         val save = canvas.save()
         canvas.clipPath(clip)
 
-        val color = lineColor
+        val beamColor = lampColors[1]
         beamPaint.shader = android.graphics.LinearGradient(
             rect.centerX(), rect.top, rect.centerX(), rect.bottom,
             intArrayOf(
-                android.graphics.Color.argb(
-                    105, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
-                ),
-                android.graphics.Color.argb(
-                    48, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
-                ),
-                android.graphics.Color.argb(
-                    0, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
-                )
+                android.graphics.Color.argb(58, android.graphics.Color.red(beamColor),
+                    android.graphics.Color.green(beamColor), android.graphics.Color.blue(beamColor)),
+                android.graphics.Color.argb(25, android.graphics.Color.red(beamColor),
+                    android.graphics.Color.green(beamColor), android.graphics.Color.blue(beamColor)),
+                android.graphics.Color.argb(0, android.graphics.Color.red(beamColor),
+                    android.graphics.Color.green(beamColor), android.graphics.Color.blue(beamColor))
             ),
-            floatArrayOf(0f, 0.48f, 1f),
+            floatArrayOf(0f, 0.5f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
-        beamPaint.style = android.graphics.Paint.Style.FILL
-        canvas.drawRoundRect(rect, radius, radius, beamPaint)
+        canvas.drawRect(rect, beamPaint)
         beamPaint.shader = null
 
-        paint.style = android.graphics.Paint.Style.STROKE
-        paint.color = lineColor
-        paint.strokeWidth = lineWidth
-        paint.strokeCap = android.graphics.Paint.Cap.ROUND
-        val inset = radius * 0.55f
         val y = rect.top + lineWidth / 2f
-        canvas.drawLine(rect.left + inset, y, rect.right - inset, y, paint)
-        canvas.restoreToCount(save)
+        val lineShader = android.graphics.LinearGradient(
+            rect.left, y, rect.right, y, lampColors, null,
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        glowPaint.shader = lineShader
+        glowPaint.style = android.graphics.Paint.Style.STROKE
+        glowPaint.strokeWidth = lineWidth * 3f
+        glowPaint.strokeCap = android.graphics.Paint.Cap.BUTT
+        glowPaint.alpha = 75
+        canvas.drawLine(rect.left, y, rect.right, y, glowPaint)
+        glowPaint.alpha = 255
+        glowPaint.strokeWidth = lineWidth
+        canvas.drawLine(rect.left, y, rect.right, y, glowPaint)
+        glowPaint.shader = null
 
+        canvas.restoreToCount(save)
         canvas.drawRoundRect(rect, radius, radius, framePaint)
-        paint.strokeCap = android.graphics.Paint.Cap.BUTT
     }
 
     override fun setAlpha(alpha: Int) {
-        paint.alpha = alpha
-        fillPaint.alpha = alpha
+        base.alpha = alpha
         beamPaint.alpha = alpha
+        glowPaint.alpha = alpha
         framePaint.alpha = alpha
     }
+
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
-        paint.colorFilter = colorFilter
-        fillPaint.colorFilter = colorFilter
+        base.colorFilter = colorFilter
         beamPaint.colorFilter = colorFilter
+        glowPaint.colorFilter = colorFilter
         framePaint.colorFilter = colorFilter
     }
+
     override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
