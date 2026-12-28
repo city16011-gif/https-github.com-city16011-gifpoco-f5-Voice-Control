@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var contentContainer: NestedScrollView
     private lateinit var navItems: List<BottomNavItemViews>
     private var currentTab = 0 // 0:主頁, 1:統計, 2:完成, 3:設定
-    private var statsRange = "TODAY" // TODAY | WEEK | BIWEEK | MONTH
+    private var statsRange = "TODAY" // TODAY | WEEK | LAST_WEEK | BIWEEK | MONTH
     private var drawerExpanded = false
     private var activeOrdersExpanded = true
     private var selectedCalendarDate: String = todayKey()
@@ -2257,6 +2257,10 @@ class MainActivity : AppCompatActivity() {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, 7)
         }.timeInMillis
+        val lastWeekStart = Calendar.getInstance(Locale.TAIWAN).apply {
+            timeInMillis = weekStart
+            add(Calendar.DAY_OF_MONTH, -7)
+        }.timeInMillis
         val monthStart = Calendar.getInstance(Locale.TAIWAN).apply {
             timeInMillis = statsDate.timeInMillis
             set(Calendar.DAY_OF_MONTH, 1)
@@ -2285,6 +2289,10 @@ class MainActivity : AppCompatActivity() {
             "WEEK" -> store.getAllOrders().filter {
                 val timestamp = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
                 it.isCompleted && !it.isCancelled && timestamp >= weekStart && timestamp < weekEnd
+            }
+            "LAST_WEEK" -> store.getAllOrders().filter {
+                val timestamp = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
+                it.isCompleted && !it.isCancelled && timestamp >= lastWeekStart && timestamp < weekStart
             }
             "MONTH" -> store.getAllOrders().filter {
                 val timestamp = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
@@ -2323,7 +2331,11 @@ class MainActivity : AppCompatActivity() {
             totalWorkDurationMs / 60000.0 / rangeOrders.size
         } else 0.0
         // 總收入跨日累計；每週一 04:00 僅在餘額為正數時歸零。
-        val netIncome = store.getCumulativeTotalIncome(now)
+        val netIncome = if (statsRange == "LAST_WEEK") {
+            rangeOrders.sumOf { it.fare - it.cashCollected }
+        } else {
+            store.getCumulativeTotalIncome(now)
+        }
         // 加成統計只計入目前統計區間內已完成訂單的 OCR 加成；總額為 0 時不顯示。
         val totalBonus = rangeOrders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
 
@@ -2331,13 +2343,26 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp(10))
         }
-        listOf("TODAY" to "今日", "WEEK" to "本週", "BIWEEK" to "雙週", "MONTH" to "月份").forEachIndexed { i, (key, text) ->
+        listOf(
+            "TODAY" to "今日",
+            "WEEK" to if (statsRange == "LAST_WEEK") "上週" else "本週",
+            "BIWEEK" to "雙週",
+            "MONTH" to "月份"
+        ).forEachIndexed { i, (key, text) ->
             rangeRow.addView(actionButton(text) {
-                statsRange = key
+                statsRange = if (key != "WEEK") {
+                    key
+                } else {
+                    when (statsRange) {
+                        "WEEK" -> "LAST_WEEK"
+                        "LAST_WEEK" -> "WEEK"
+                        else -> "WEEK"
+                    }
+                }
                 renderCurrentTab()
             }.apply {
-                // 只替目前選取的統計區間加上向下照射的藍色燈光；按鈕文字仍由 Button 正常繪製。
-                background = if (statsRange == key) makeStatsLampButtonDrawable()
+                // 本週與上週共用原按鈕；選取任一週時維持相同燈光提示。
+                background = if (statsRange == key || (key == "WEEK" && statsRange == "LAST_WEEK")) makeStatsLampButtonDrawable()
                     else makeInactiveButtonDrawable(8)
                 layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                     if (i > 0) marginStart = dp(6)
