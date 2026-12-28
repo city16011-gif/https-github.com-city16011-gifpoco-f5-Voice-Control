@@ -2625,7 +2625,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("${completedDate}#${dayOrders.size - index}｜${o.storeName}", 14f, true, "#E2E8F0"))
                 addView(labelText(
-                    if (expanded) "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n資費：${o.fare.toInt()}｜$paymentText\\n公里：${o.distanceKm} km\\n本單補差額：${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}"
+                    if (expanded) "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n資費：${o.fare.toInt()}｜$paymentText\n本單補差額：${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}"
                     else "資費 ${o.fare.toInt()}｜$paymentText｜補差額 ${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}",
                     12f, false, "#94A3B8"
                 ).apply { setPadding(0, dp(5), 0, 0) })
