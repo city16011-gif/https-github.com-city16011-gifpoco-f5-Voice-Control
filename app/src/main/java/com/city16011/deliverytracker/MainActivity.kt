@@ -2517,7 +2517,13 @@ class MainActivity : AppCompatActivity() {
             columnCount = 7
             setPadding(0, dp(8), 0, dp(12))
         }
-        val cal = Calendar.getInstance()
+        val cal = Calendar.getInstance().apply {
+            add(Calendar.HOUR_OF_DAY, -4)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
         cal.add(Calendar.DAY_OF_MONTH, -27)
         for (i in 0 until 28) {
@@ -2601,7 +2607,7 @@ class MainActivity : AppCompatActivity() {
         })
         dayOrders.forEachIndexed { index, o ->
             val completedAt = o.deliveredAtMs.takeIf { it > 0L } ?: o.createdAtMs
-            val completedDate = SimpleDateFormat("yyyy/MM/dd", Locale.TAIWAN).format(Date(completedAt))
+            val completedDate = SimpleDateFormat("yyyy/MM/dd", Locale.TAIWAN).format(Date(completedAt - 4L * 60L * 60L * 1000L))
             val paymentText = if (o.cashCollected <= 0.0) "信用卡" else "現金 ${o.cashCollected.toInt()}"
             val expanded = expandedCompletedOrderId == o.orderId
             val item = LinearLayout(this).apply {
@@ -3490,7 +3496,7 @@ class MainActivity : AppCompatActivity() {
     private fun homeDashedPreviewBg() = makeDashedPreviewDrawable()
 
     private fun todayKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date())
+        SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date(System.currentTimeMillis() - 4L * 60L * 60L * 1000L))
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
