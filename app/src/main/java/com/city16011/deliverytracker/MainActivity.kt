@@ -1462,16 +1462,7 @@ class MainActivity : AppCompatActivity() {
                 store.togglePickedUp(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = if (picked) {
-                    MetricActionLampDrawable(
-                        Color.parseColor("#FF8A80"),
-                        Color.parseColor("#B71C1C"),
-                        Color.parseColor("#FF8A80"),
-                        resources.displayMetrics.density
-                    )
-                } else {
-                    null
-                }
+                background = null
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
                 }
