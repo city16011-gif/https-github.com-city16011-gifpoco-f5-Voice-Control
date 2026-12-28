@@ -290,12 +290,19 @@ class OrderStore(private val context: Context) {
             .apply()
     }
 
-    fun getLawConfig(): LawConfig = LawConfig(
-        minHourlyWage = prefs.getFloat("min_hourly_wage", 190f).toDouble(),
-        basePerOrder = prefs.getFloat("base_per_order", 45f).toDouble(),
-        stackedSecondOrderRate = prefs.getFloat("stacked_rate", 0.7f).toDouble(),
-        kmGreenThreshold = prefs.getFloat("km_green_threshold", 18f).toDouble()
-    )
+    /** 依訂單服務開始日期自動套用年度專法參數；116 年自 2027/01/01 起生效。 */
+    fun getLawConfig(atMs: Long = System.currentTimeMillis()): LawConfig {
+        val effectiveDate = java.time.Instant.ofEpochMilli(atMs)
+            .atZone(java.time.ZoneId.of("Asia/Taipei"))
+            .toLocalDate()
+        val isYear116 = !effectiveDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
+        return LawConfig(
+            minHourlyWage = if (isYear116) 205.0 else prefs.getFloat("min_hourly_wage", 190f).toDouble(),
+            basePerOrder = if (isYear116) 47.1 else prefs.getFloat("base_per_order", 45f).toDouble(),
+            stackedSecondOrderRate = prefs.getFloat("stacked_rate", 0.7f).toDouble(),
+            kmGreenThreshold = prefs.getFloat("km_green_threshold", 18f).toDouble()
+        )
+    }
 
     fun saveLawConfig(config: LawConfig) {
         prefs.edit()
