@@ -3002,14 +3002,19 @@ class MainActivity : AppCompatActivity() {
         val container = column().apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
 
         val wageInput = EditText(this).apply {
-            hint = "最低時薪（預設 190）"
+            hint = "最低時薪（116 年起依公告自動切換）"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(current.minHourlyWage.toInt().toString())
         }
         val baseInput = EditText(this).apply {
-            hint = "單筆基本保障（預設 45）"
+            hint = "單筆基本保障（116 年起依公告自動切換）"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setText(current.basePerOrder.toInt().toString())
+            setText(current.basePerOrder.toString())
+        }
+        val isYear116Config = current.minHourlyWage >= 205.0 && current.basePerOrder >= 47.1
+        if (isYear116Config) {
+            wageInput.isEnabled = false
+            baseInput.isEnabled = false
         }
         val stackInput = EditText(this).apply {
             hint = "夾疊單倍率（預設 0.7）"
