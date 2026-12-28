@@ -1076,7 +1076,11 @@ class MainActivity : AppCompatActivity() {
     ) {
         button.text = label
         // 沿用專案既有的主／次按鈕 Drawable，避免引入不存在的新樣式資源。
-        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(Color.parseColor("#F59E0B"), resources.displayMetrics.density) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
+        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(
+            DashboardTheme.activeStroke,
+            resources.displayMetrics.density,
+            intArrayOf(DashboardTheme.activeStart, DashboardTheme.activeMid, DashboardTheme.activeEnd)
+        ) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
         button.setTextColor(Color.parseColor("#F8FAFC"))
         val iconSize = dp(18)
         val icon = makeActionIconDrawable(
@@ -1781,7 +1785,6 @@ class MainActivity : AppCompatActivity() {
             requestScreenshotMonitorPermission()
         }.apply {
             bindTopActionButton(this, TopActionIcon.LISTEN_SCREENSHOT, "監聽新截圖", primary = true)
-            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_monitor_lamp_orange)
             elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
             minWidth = 0
@@ -3495,7 +3498,8 @@ class MainActivity : AppCompatActivity() {
 
 private class MainActionCapsuleLineDrawable(
     private val lineColor: Int,
-    density: Float
+    density: Float,
+    private val beamColors: IntArray? = null
 ) : android.graphics.drawable.Drawable() {
     private val frameWidth = 1f * density
     private val lineWidth = 2.5f * density
@@ -3529,21 +3533,21 @@ private class MainActionCapsuleLineDrawable(
         val save = canvas.save()
         canvas.clipPath(clip)
 
-        val color = lineColor
+        val colors = beamColors ?: intArrayOf(lineColor, lineColor, lineColor)
         beamPaint.shader = android.graphics.LinearGradient(
             rect.centerX(), rect.top, rect.centerX(), rect.bottom,
             intArrayOf(
                 android.graphics.Color.argb(
-                    105, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
+                    105, android.graphics.Color.red(colors[1]),
+                    android.graphics.Color.green(colors[1]), android.graphics.Color.blue(colors[1])
                 ),
                 android.graphics.Color.argb(
-                    48, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
+                    48, android.graphics.Color.red(colors[0]),
+                    android.graphics.Color.green(colors[0]), android.graphics.Color.blue(colors[0])
                 ),
                 android.graphics.Color.argb(
-                    0, android.graphics.Color.red(color),
-                    android.graphics.Color.green(color), android.graphics.Color.blue(color)
+                    0, android.graphics.Color.red(colors[2]),
+                    android.graphics.Color.green(colors[2]), android.graphics.Color.blue(colors[2])
                 )
             ),
             floatArrayOf(0f, 0.48f, 1f),
