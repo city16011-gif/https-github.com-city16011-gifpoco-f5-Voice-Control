@@ -3538,11 +3538,11 @@ private class MainActionCapsuleLineDrawable(
             rect.centerX(), rect.top, rect.centerX(), rect.bottom,
             intArrayOf(
                 android.graphics.Color.argb(
-                    105, android.graphics.Color.red(colors[1]),
+                    190, android.graphics.Color.red(colors[1]),
                     android.graphics.Color.green(colors[1]), android.graphics.Color.blue(colors[1])
                 ),
                 android.graphics.Color.argb(
-                    48, android.graphics.Color.red(colors[0]),
+                    105, android.graphics.Color.red(colors[0]),
                     android.graphics.Color.green(colors[0]), android.graphics.Color.blue(colors[0])
                 ),
                 android.graphics.Color.argb(
@@ -3550,7 +3550,7 @@ private class MainActionCapsuleLineDrawable(
                     android.graphics.Color.green(colors[2]), android.graphics.Color.blue(colors[2])
                 )
             ),
-            floatArrayOf(0f, 0.48f, 1f),
+            floatArrayOf(0f, 0.58f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
         beamPaint.style = android.graphics.Paint.Style.FILL
