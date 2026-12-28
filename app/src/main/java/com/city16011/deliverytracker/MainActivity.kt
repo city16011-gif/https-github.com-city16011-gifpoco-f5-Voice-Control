@@ -3538,11 +3538,11 @@ private class MainActionCapsuleLineDrawable(
             rect.centerX(), rect.top, rect.centerX(), rect.bottom,
             intArrayOf(
                 android.graphics.Color.argb(
-                    190, android.graphics.Color.red(colors[1]),
+                    150, android.graphics.Color.red(colors[1]),
                     android.graphics.Color.green(colors[1]), android.graphics.Color.blue(colors[1])
                 ),
                 android.graphics.Color.argb(
-                    105, android.graphics.Color.red(colors[0]),
+                    90, android.graphics.Color.red(colors[0]),
                     android.graphics.Color.green(colors[0]), android.graphics.Color.blue(colors[0])
                 ),
                 android.graphics.Color.argb(
