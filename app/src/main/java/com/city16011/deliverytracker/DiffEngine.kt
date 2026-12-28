@@ -14,6 +14,29 @@ data class PeriodStats(
 
 object DiffEngine {
 
+    private fun isYear116Order(order: DeliveryOrder): Boolean {
+        val serviceStartMs = order.timerStartedAtMs.takeIf { it > 0L } ?: order.createdAtMs
+        val serviceDate = java.time.Instant.ofEpochMilli(serviceStartMs)
+            .atZone(java.time.ZoneId.of("Asia/Taipei"))
+            .toLocalDate()
+        return !serviceDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
+    }
+
+    /** 116 年依 205 元最低時薪 × 1.25 換算每分鐘；夾疊倍率沿用既有級距比例。 */
+    private fun perMinuteRate(orderCount: Int, isYear116: Boolean): Double {
+        val legacyRate = when (orderCount) {
+            1 -> 4.08
+            2 -> 5.30
+            3 -> 6.90
+            4 -> 7.75
+            5 -> 8.58
+            else -> 9.39
+        }
+        if (!isYear116) return legacyRate
+        val stackedMultiplier = legacyRate / 4.08
+        return (205.0 * 1.25 / 60.0) * stackedMultiplier
+    }
+
     /** 每公里單價 */
     fun calcRatePerKm(order: DeliveryOrder): Double =
         if (order.distanceKm > 0.0) order.fare / order.distanceKm else 0.0
@@ -45,15 +68,10 @@ object DiffEngine {
     ): Double {
         val serviceMinutes = calcOrderServiceDurationMs(order, nowMs) / 60_000.0
         val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
-        val perMinuteRate = when (orderCount) {
-            1 -> 4.08
-            2 -> 5.30
-            3 -> 6.90
-            4 -> 7.75
-            5 -> 8.58
-            else -> 9.39
-        }
-        val legalMinimum = max(45.0, perMinuteRate * serviceMinutes)
+        val isYear116 = isYear116Order(order)
+        val perMinuteRate = perMinuteRate(orderCount, isYear116)
+        val minimumPerOrder = if (isYear116) 47.1 else 45.0
+        val legalMinimum = max(minimumPerOrder, perMinuteRate * serviceMinutes)
         // 每筆訂單若 OCR 有辨識到「基本報酬加成」金額，先從該筆訂單總額扣除。
         val baseFare = if (order.bonusAmount != null) {
             (order.fare - order.bonusAmount).coerceAtLeast(0.0)
@@ -69,20 +87,15 @@ object DiffEngine {
         groupOrderCount: Int = if (order.isStacked) 2 else 1
     ): Long {
         val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
-        val perMinuteRate = when (orderCount) {
-            1 -> 4.08
-            2 -> 5.30
-            3 -> 6.90
-            4 -> 7.75
-            5 -> 8.58
-            else -> 9.39
-        }
+        val isYear116 = isYear116Order(order)
+        val perMinuteRate = perMinuteRate(orderCount, isYear116)
+        val minimumPerOrder = if (isYear116) 47.1 else 45.0
         val baseFare = if (order.bonusAmount != null) {
             (order.fare - order.bonusAmount).coerceAtLeast(0.0)
         } else {
             order.fare.coerceAtLeast(0.0)
         }
-        return (max(45.0, baseFare) / perMinuteRate * 60.0).toLong().coerceAtLeast(0L)
+        return (max(minimumPerOrder, baseFare) / perMinuteRate * 60.0).toLong().coerceAtLeast(0L)
     }
 
     /** 總累計專法差額 = settledLawDiffTotal + sum(activeLawDiffMap)，送達不歸零 */
