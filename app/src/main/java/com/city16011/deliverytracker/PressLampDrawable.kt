@@ -46,8 +46,6 @@ internal class PressLampDrawable(
         canvas.drawRoundRect(rect, radius, radius, paint)
         paint.shader = null
 
-        if (!pressed) return
-
         val save = canvas.save()
         val clip = Path().apply {
             addRoundRect(rect, radius, radius, Path.Direction.CW)
