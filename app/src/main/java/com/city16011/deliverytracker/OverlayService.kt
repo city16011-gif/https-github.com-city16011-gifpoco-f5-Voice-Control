@@ -680,21 +680,24 @@ class OverlayService : Service() {
                                 if (attached && params != null) runCatching { windowManager.updateViewLayout(root, params) }
                             }
                         }
+                        fun confirmCashInput() {
+                            val entered = text.toString().trim().toDoubleOrNull()
+                            if (entered != null && entered >= 0.0) {
+                                store.updateManualCash(order.orderId, entered)
+                                confirmedCashText = if (entered > 0.0) money(entered) else ""
+                            } else {
+                                setText(confirmedCashText)
+                            }
+                            editingCash = false
+                            clearFocus()
+                            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                                .hideSoftInputFromWindow(windowToken, 0)
+                            lastSignature = ""
+                            refreshOverlay()
+                        }
                         setOnEditorActionListener { _, actionId, _ ->
                             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                                val entered = text.toString().trim().toDoubleOrNull()
-                                if (entered != null && entered >= 0.0) {
-                                    store.updateManualCash(order.orderId, entered)
-                                    confirmedCashText = if (entered > 0.0) money(entered) else ""
-                                    editingCash = false
-                                } else {
-                                    setText(confirmedCashText)
-                                    editingCash = false
-                                }
-                                clearFocus()
-                                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(windowToken, 0)
-                                lastSignature = ""
-                                refreshOverlay()
+                                confirmCashInput()
                                 true
                             } else false
                         }
@@ -703,11 +706,12 @@ class OverlayService : Service() {
                                 requestFocus()
                                 post {
                                     setSelection(0, text.length)
-                                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                                        .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
                                 }
                             } else {
-                                selectAll()
-                                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                                // 第二次點擊現金框：直接確認目前輸入並儲存。
+                                confirmCashInput()
                             }
                         }
                     }
