@@ -51,6 +51,60 @@ data class BiweeklyPeriod(
     val uePaidAmount: Double? = null
 )
 
+
+data class WeeklyStatsSnapshot(
+    val startMs: Long,
+    val endMs: Long,
+    val orderCount: Int,
+    val grossFare: Double,
+    val totalLawDiff: Double,
+    val totalLegalIncome: Double,
+    val cashCollected: Double,
+    val totalIncome: Double,
+    val averageHourly: Double,
+    val averageFare: Double,
+    val totalKm: Double,
+    val averagePerKm: Double,
+    val totalWorkDurationMs: Long,
+    val totalBonus: Double
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("startMs", startMs)
+        put("endMs", endMs)
+        put("orderCount", orderCount)
+        put("grossFare", grossFare)
+        put("totalLawDiff", totalLawDiff)
+        put("totalLegalIncome", totalLegalIncome)
+        put("cashCollected", cashCollected)
+        put("totalIncome", totalIncome)
+        put("averageHourly", averageHourly)
+        put("averageFare", averageFare)
+        put("totalKm", totalKm)
+        put("averagePerKm", averagePerKm)
+        put("totalWorkDurationMs", totalWorkDurationMs)
+        put("totalBonus", totalBonus)
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject): WeeklyStatsSnapshot = WeeklyStatsSnapshot(
+            startMs = obj.optLong("startMs", 0L),
+            endMs = obj.optLong("endMs", 0L),
+            orderCount = obj.optInt("orderCount", 0),
+            grossFare = obj.optDouble("grossFare", 0.0),
+            totalLawDiff = obj.optDouble("totalLawDiff", 0.0),
+            totalLegalIncome = obj.optDouble("totalLegalIncome", 0.0),
+            cashCollected = obj.optDouble("cashCollected", 0.0),
+            totalIncome = obj.optDouble("totalIncome", 0.0),
+            averageHourly = obj.optDouble("averageHourly", 0.0),
+            averageFare = obj.optDouble("averageFare", 0.0),
+            totalKm = obj.optDouble("totalKm", 0.0),
+            averagePerKm = obj.optDouble("averagePerKm", 0.0),
+            totalWorkDurationMs = obj.optLong("totalWorkDurationMs", 0L),
+            totalBonus = obj.optDouble("totalBonus", 0.0)
+        )
+    }
+}
+
 class OrderStore(private val context: Context) {
 
     private val ordersFile = File(context.filesDir, "orders_ssot.json")
@@ -115,6 +169,7 @@ class OrderStore(private val context: Context) {
         val lastBoundary = prefs.getLong(boundaryKey, boundary)
         if (boundary > lastBoundary) {
             val currentAmount = Double.fromBits(prefs.getLong("cumulative_total_income_bits", 0L))
+            savePreviousWeekStatsSnapshot(lastBoundary, boundary, currentAmount)
             val nextAmount = if (currentAmount > 0.0) 0.0 else currentAmount
             prefs.edit()
                 .putLong("cumulative_total_income_bits", nextAmount.toRawBits())
@@ -150,6 +205,66 @@ class OrderStore(private val context: Context) {
             .putLong("cumulative_total_income_bits", amount.toRawBits())
             .putLong("cumulative_total_income_week_boundary", weekBoundary)
             .apply()
+    }
+
+    /** 取得最近一個已結束週期的完整統計快照。 */
+    fun getLastWeekStatsSnapshot(): WeeklyStatsSnapshot? =
+        prefs.getString("last_week_stats_snapshot", null)?.let { raw ->
+            runCatching { WeeklyStatsSnapshot.fromJson(JSONObject(raw)) }.getOrNull()
+        }
+
+    /** 備份／還原使用；傳入 null 代表舊備份沒有上週快照。 */
+    fun restoreLastWeekStatsSnapshot(snapshot: WeeklyStatsSnapshot?) {
+        val editor = prefs.edit()
+        if (snapshot == null) {
+            editor.remove("last_week_stats_snapshot")
+        } else {
+            editor.putString("last_week_stats_snapshot", snapshot.toJson().toString())
+        }
+        editor.apply()
+    }
+
+    private fun savePreviousWeekStatsSnapshot(
+        lastBoundary: Long,
+        boundary: Long,
+        previousTotalIncome: Double
+    ) {
+        val weekStart = boundary - 7L * 24L * 60L * 60L * 1000L
+        val weekOrders = orders.values.filter { order ->
+            val timestamp = order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            order.isCompleted && !order.isCancelled && timestamp >= weekStart && timestamp < boundary
+        }
+        val config = getLawConfig()
+        val stats = DiffEngine.summarize(weekOrders, config)
+        val totalLawDiff = weekOrders.sumOf { order ->
+            val groupCount = weekOrders.count {
+                if (order.groupId.isBlank()) it.orderId == order.orderId else it.groupId == order.groupId
+            }
+            DiffEngine.calcOrderLawDiff(order, config, boundary, groupCount)
+        }
+        val workDurationMs = weekOrders.sumOf { DiffEngine.calcOrderServiceDurationMs(it, boundary) }
+        val hours = workDurationMs / 3600000.0
+        val totalBonus = weekOrders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
+        // 正常每週切換時沿用手動校正後的累計值；若跨過多週未開啟，則只取最近一週訂單計算，避免把舊週餘額誤當上週。
+        val savedIncome = if (lastBoundary == weekStart) previousTotalIncome
+            else weekOrders.sumOf { it.fare - it.cashCollected }
+        val snapshot = WeeklyStatsSnapshot(
+            startMs = weekStart,
+            endMs = boundary,
+            orderCount = stats.orderCount,
+            grossFare = stats.grossFare,
+            totalLawDiff = totalLawDiff,
+            totalLegalIncome = stats.grossFare + totalLawDiff,
+            cashCollected = stats.cashCollected,
+            totalIncome = savedIncome,
+            averageHourly = if (hours > 0.0) stats.grossFare / hours else 0.0,
+            averageFare = if (weekOrders.isNotEmpty()) stats.grossFare / weekOrders.size else 0.0,
+            totalKm = stats.totalKm,
+            averagePerKm = if (stats.totalKm > 0.0) stats.grossFare / stats.totalKm else 0.0,
+            totalWorkDurationMs = workDurationMs,
+            totalBonus = totalBonus
+        )
+        prefs.edit().putString("last_week_stats_snapshot", snapshot.toJson().toString()).apply()
     }
 
     private fun addCumulativeTotalIncome(amount: Double, nowMs: Long) {
