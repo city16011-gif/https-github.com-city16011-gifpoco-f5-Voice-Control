@@ -7,7 +7,7 @@
                 android:startColor="#D9FFB300"
                 android:centerColor="#55FF8F00"
                 android:endColor="#00FF8F00" />
-            <corners android:radius="10dp" />
+            <corners android:radius="24dp" />
         </shape>
     </item>
 </layer-list>
