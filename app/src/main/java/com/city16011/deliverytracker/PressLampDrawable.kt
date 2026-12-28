@@ -16,7 +16,8 @@ import android.graphics.drawable.Drawable
 internal class PressLampDrawable(
     private val startColor: Int,
     private val endColor: Int,
-    private val beamColor: Int
+    private val beamColor: Int,
+    private val verticalBaseGradient: Boolean = false
 ) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -31,10 +32,17 @@ internal class PressLampDrawable(
 
         paint.alpha = drawableAlpha
         paint.colorFilter = drawableColorFilter
-        paint.shader = LinearGradient(
-            rect.left, rect.top, rect.right, rect.bottom,
-            startColor, endColor, Shader.TileMode.CLAMP
-        )
+        paint.shader = if (verticalBaseGradient) {
+            LinearGradient(
+                rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+                startColor, endColor, Shader.TileMode.CLAMP
+            )
+        } else {
+            LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                startColor, endColor, Shader.TileMode.CLAMP
+            )
+        }
         canvas.drawRoundRect(rect, radius, radius, paint)
         paint.shader = null
 
