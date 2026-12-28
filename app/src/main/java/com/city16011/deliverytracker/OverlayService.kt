@@ -1169,10 +1169,17 @@ class OverlayService : Service() {
 
     private fun actionGradient(startColor: Int, endColor: Int): GradientDrawable =
         GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
+            GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(startColor, endColor)
         ).apply {
             cornerRadius = dp(999).toFloat()
+            val frameColor = Color.rgb(
+                (Color.red(startColor) + 255) / 2,
+                (Color.green(startColor) + 255) / 2,
+                (Color.blue(startColor) + 255) / 2
+            )
+            // 膠囊四周完整提亮，不只讓上緣出現一條亮線。
+            setStroke(dp(2), frameColor)
         }
 
     private fun makeButton(text: String, color: Int): Button =
