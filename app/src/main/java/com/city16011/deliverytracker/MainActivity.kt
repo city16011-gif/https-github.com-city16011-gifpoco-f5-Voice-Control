@@ -2229,6 +2229,9 @@ class MainActivity : AppCompatActivity() {
                 statsRange = key
                 renderCurrentTab()
             }.apply {
+                // 只替目前選取的統計區間加上向下照射的藍色燈光；按鈕文字仍由 Button 正常繪製。
+                background = if (statsRange == key) makeStatsLampButtonDrawable()
+                    else makeInactiveButtonDrawable(8)
                 layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
                     if (i > 0) marginStart = dp(6)
                 }
@@ -3146,6 +3149,80 @@ class MainActivity : AppCompatActivity() {
             fill.colorFilter = colorFilter
             glowPaint.colorFilter = colorFilter
             borderPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    // 統計區間選取時使用：保留原本深色按鈕底板，只在背景畫出由上往下擴散的藍光。
+    private fun makeStatsLampButtonDrawable(): Drawable = object : Drawable() {
+        private val base = makeInactiveButtonDrawable(8)
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, dp(36f).toFloat(),
+                intArrayOf(
+                    Color.parseColor("#B838BDF8"),
+                    Color.parseColor("#6638BDF8"),
+                    Color.parseColor("#0038BDF8")
+                ),
+                floatArrayOf(0f, 0.34f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        private val lampGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#CC38BDF8")
+            maskFilter = BlurMaskFilter(dp(5f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+        }
+        private val lampPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FF8ADFFF")
+            strokeWidth = dp(2f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            base.bounds = b
+            base.draw(canvas)
+
+            val inset = dp(1f).toFloat()
+            val clipRect = RectF(b).apply { inset(inset, inset) }
+            val radius = dp(8f).toFloat()
+            val save = canvas.save()
+            canvas.clipPath(Path().apply {
+                addRoundRect(clipRect, radius, radius, Path.Direction.CW)
+            })
+
+            // 光束由上方燈條向下展開，並在按鈕下半部逐漸淡出。
+            val beam = Path().apply {
+                moveTo(b.left + b.width() * 0.34f, b.top.toFloat())
+                lineTo(b.left + b.width() * 0.66f, b.top.toFloat())
+                lineTo(b.left + b.width() * 0.96f, b.top + dp(34f))
+                lineTo(b.left + b.width() * 0.04f, b.top + dp(34f))
+                close()
+            }
+            canvas.drawPath(beam, beamPaint)
+
+            val lampY = b.top + dp(3f).toFloat()
+            val lampLeft = b.left + b.width() * 0.22f
+            val lampRight = b.left + b.width() * 0.78f
+            canvas.drawLine(lampLeft, lampY, lampRight, lampY, lampGlowPaint)
+            canvas.drawLine(lampLeft, lampY, lampRight, lampY, lampPaint)
+            canvas.restoreToCount(save)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            base.alpha = alpha
+            beamPaint.alpha = alpha
+            lampGlowPaint.alpha = alpha
+            lampPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            base.colorFilter = colorFilter
+            beamPaint.colorFilter = colorFilter
+            lampGlowPaint.colorFilter = colorFilter
+            lampPaint.colorFilter = colorFilter
         }
 
         @Deprecated("Deprecated in Java")
