@@ -851,7 +851,7 @@ class OverlayService : Service() {
 
         val hasExtraContent = hasStack || hasCashOrder || total > 0
         val displayedCount = active.size + if (ocrPreviewActive) 1 else 0
-        updateIdleBlueSweep(displayedCount == 0, hasExtraContent)
+        updateIdleBlueSweep(displayedCount == 0 && !hasExtraContent, hasExtraContent)
         bubbleCount?.let {
             val value = (active.size + if (ocrPreviewActive) 1 else 0).toString()
             if (it.text.toString() != value) it.text = value
