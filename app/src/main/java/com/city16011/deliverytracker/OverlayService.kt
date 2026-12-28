@@ -59,7 +59,7 @@ class OverlayService : Service() {
     private var bubbleStack: TextView? = null
     private var bubbleCash: TextView? = null
     private var bubbleDiffBadge: TextView? = null
-    private var idleBlueSweepDrawable: IdleBlueSweepDrawable? = null
+    private var idleBlueSweepDrawable: IdlePurpleRedSweepDrawable? = null
     private var idleBlueSweepActive = false
     private val idleBlueSweepTick = object : Runnable {
         override fun run() {
@@ -1022,7 +1022,7 @@ class OverlayService : Service() {
         val ball = bubble ?: return
         if (idle) {
             if (idleBlueSweepDrawable == null) {
-                idleBlueSweepDrawable = IdleBlueSweepDrawable()
+                idleBlueSweepDrawable = IdlePurpleRedSweepDrawable()
                 ball.background = idleBlueSweepDrawable
             }
             if (!idleBlueSweepActive) {
@@ -1043,7 +1043,7 @@ class OverlayService : Service() {
         idleBlueSweepDrawable = null
     }
 
-    private inner class IdleBlueSweepDrawable : android.graphics.drawable.Drawable() {
+    private inner class IdlePurpleRedSweepDrawable : android.graphics.drawable.Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val cycleMs = 680L
 
@@ -1057,6 +1057,12 @@ class OverlayService : Service() {
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, width, height), Path.Direction.CW) })
 
+            // Keep the idle bubble fully opaque with a deep purple base.
+            paint.shader = null
+            paint.style = Paint.Style.FILL
+            paint.color = Color.rgb(55, 24, 92)
+            canvas.drawOval(0f, 0f, width, height, paint)
+
             val beamWidth = width * 1.30f
             val progress = (android.os.SystemClock.uptimeMillis() % cycleMs).toFloat() / cycleMs
             val beamLeft = -beamWidth + (width + beamWidth) * progress
@@ -1064,9 +1070,9 @@ class OverlayService : Service() {
                 beamLeft, 0f, beamLeft + beamWidth, 0f,
                 intArrayOf(
                     Color.TRANSPARENT,
-                    Color.argb(150, 35, 105, 210),
-                    Color.rgb(95, 165, 255),
-                    Color.argb(225, 25, 85, 190),
+                    Color.argb(150, 190, 25, 55),
+                    Color.rgb(255, 105, 125),
+                    Color.argb(230, 220, 25, 55),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.22f, 0.5f, 0.76f, 1f),
@@ -1077,7 +1083,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = Color.argb(150, 75, 145, 245)
+            paint.color = Color.argb(170, 225, 55, 85)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
