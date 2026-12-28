@@ -59,12 +59,12 @@ class OverlayService : Service() {
     private var bubbleStack: TextView? = null
     private var bubbleCash: TextView? = null
     private var bubbleDiffBadge: TextView? = null
-    private var idleGoldSweepDrawable: IdleGoldSweepDrawable? = null
-    private var idleGoldSweepActive = false
-    private val idleGoldSweepTick = object : Runnable {
+    private var idleBlueSweepDrawable: IdleBlueSweepDrawable? = null
+    private var idleBlueSweepActive = false
+    private val idleBlueSweepTick = object : Runnable {
         override fun run() {
-            if (!idleGoldSweepActive) return
-            idleGoldSweepDrawable?.invalidateSelf()
+            if (!idleBlueSweepActive) return
+            idleBlueSweepDrawable?.invalidateSelf()
             handler.postDelayed(this, 16L)
         }
     }
@@ -160,7 +160,7 @@ class OverlayService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         handler.removeCallbacks(tick)
-        stopIdleGoldSweep()
+        stopIdleBlueSweep()
         detachSafely()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -169,7 +169,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        stopIdleGoldSweep()
+        stopIdleBlueSweep()
         detachSafely()
         super.onDestroy()
     }
@@ -851,7 +851,7 @@ class OverlayService : Service() {
 
         val hasExtraContent = hasStack || hasCashOrder || total > 0
         val displayedCount = active.size + if (ocrPreviewActive) 1 else 0
-        updateIdleGoldSweep(displayedCount == 0, hasExtraContent)
+        updateIdleBlueSweep(displayedCount == 0, hasExtraContent)
         bubbleCount?.let {
             val value = (active.size + if (ocrPreviewActive) 1 else 0).toString()
             if (it.text.toString() != value) it.text = value
@@ -1018,32 +1018,32 @@ class OverlayService : Service() {
             setStroke(dp(1), Color.rgb(255, 225, 125))
         }
 
-    private fun updateIdleGoldSweep(idle: Boolean, hasExtraContent: Boolean) {
+    private fun updateIdleBlueSweep(idle: Boolean, hasExtraContent: Boolean) {
         val ball = bubble ?: return
         if (idle) {
-            if (idleGoldSweepDrawable == null) {
-                idleGoldSweepDrawable = IdleGoldSweepDrawable()
-                ball.background = idleGoldSweepDrawable
+            if (idleBlueSweepDrawable == null) {
+                idleBlueSweepDrawable = IdleBlueSweepDrawable()
+                ball.background = idleBlueSweepDrawable
             }
-            if (!idleGoldSweepActive) {
-                idleGoldSweepActive = true
-                handler.removeCallbacks(idleGoldSweepTick)
-                handler.post(idleGoldSweepTick)
+            if (!idleBlueSweepActive) {
+                idleBlueSweepActive = true
+                handler.removeCallbacks(idleBlueSweepTick)
+                handler.post(idleBlueSweepTick)
             }
         } else {
-            stopIdleGoldSweep()
-            idleGoldSweepDrawable = null
+            stopIdleBlueSweep()
+            idleBlueSweepDrawable = null
             ball.background = bubbleBlueBackground(hasExtraContent)
         }
     }
 
-    private fun stopIdleGoldSweep() {
-        idleGoldSweepActive = false
-        handler.removeCallbacks(idleGoldSweepTick)
-        idleGoldSweepDrawable = null
+    private fun stopIdleBlueSweep() {
+        idleBlueSweepActive = false
+        handler.removeCallbacks(idleBlueSweepTick)
+        idleBlueSweepDrawable = null
     }
 
-    private inner class IdleGoldSweepDrawable : android.graphics.drawable.Drawable() {
+    private inner class IdleBlueSweepDrawable : android.graphics.drawable.Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val cycleMs = 680L
 
@@ -1057,16 +1057,16 @@ class OverlayService : Service() {
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, width, height), Path.Direction.CW) })
 
-            val beamWidth = width * 0.84f
+            val beamWidth = width * 1.30f
             val progress = (android.os.SystemClock.uptimeMillis() % cycleMs).toFloat() / cycleMs
             val beamLeft = -beamWidth + (width + beamWidth) * progress
             paint.shader = LinearGradient(
                 beamLeft, 0f, beamLeft + beamWidth, 0f,
                 intArrayOf(
                     Color.TRANSPARENT,
-                    Color.argb(145, 255, 190, 65),
-                    Color.rgb(255, 225, 135),
-                    Color.argb(225, 255, 190, 65),
+                    Color.argb(150, 35, 105, 210),
+                    Color.rgb(95, 165, 255),
+                    Color.argb(225, 25, 85, 190),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.22f, 0.5f, 0.76f, 1f),
@@ -1077,7 +1077,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = Color.argb(150, 255, 205, 95)
+            paint.color = Color.argb(150, 75, 145, 245)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
@@ -1205,7 +1205,7 @@ class OverlayService : Service() {
         formatClock(((nowMs - startMs) / 1000L).coerceAtLeast(0L))
 
     private fun detachSafely() {
-        stopIdleGoldSweep()
+        stopIdleBlueSweep()
         dismissImagePopup()
         val target = root ?: return
         attached = false
