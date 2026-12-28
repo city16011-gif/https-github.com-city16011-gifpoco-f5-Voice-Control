@@ -3197,8 +3197,8 @@ class MainActivity : AppCompatActivity() {
             val beam = Path().apply {
                 moveTo(b.left + b.width() * 0.34f, b.top.toFloat())
                 lineTo(b.left + b.width() * 0.66f, b.top.toFloat())
-                lineTo(b.left + b.width() * 0.96f, b.top + dp(34f))
-                lineTo(b.left + b.width() * 0.04f, b.top + dp(34f))
+                lineTo(b.left + b.width() * 0.96f, (b.top + dp(34f)).toFloat())
+                lineTo(b.left + b.width() * 0.04f, (b.top + dp(34f)).toFloat())
                 close()
             }
             canvas.drawPath(beam, beamPaint)
