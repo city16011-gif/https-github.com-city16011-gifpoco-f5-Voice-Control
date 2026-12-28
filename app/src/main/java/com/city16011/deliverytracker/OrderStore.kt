@@ -458,7 +458,9 @@ class OrderStore(private val context: Context) {
     fun getCompletedOrdersByDate(dateKey: String): List<DeliveryOrder> {
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
         return orders.values.filter {
-            it.isCompleted && !it.isCancelled && fmt.format(Date(it.deliveredAtMs.takeIf { t -> t > 0 } ?: it.createdAtMs)) == dateKey
+            val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
+            it.isCompleted && !it.isCancelled &&
+                fmt.format(Date(completedAt - 4L * 60L * 60L * 1000L)) == dateKey
         }.sortedByDescending { it.deliveredAtMs }
     }
 
@@ -467,7 +469,10 @@ class OrderStore(private val context: Context) {
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
         return orders.values
             .filter { it.isCompleted && !it.isCancelled }
-            .groupBy { fmt.format(Date(it.deliveredAtMs.takeIf { t -> t > 0 } ?: it.createdAtMs)) }
+            .groupBy {
+                val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
+                fmt.format(Date(completedAt - 4L * 60L * 60L * 1000L))
+            }
     }
 
     /** 統計頁抽屜式雙週結算：只保留「當期」與「上期」共 2 期 */
