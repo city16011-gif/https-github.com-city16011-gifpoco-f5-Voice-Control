@@ -712,8 +712,9 @@ class OverlayService : Service() {
                                         .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
                                 }
                             } else {
-                                // 第二次點擊現金框：直接確認目前輸入並儲存。
-                                confirmCashInput()
+                                selectAll()
+                                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                                    .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
                             }
                         }
                     }
