@@ -732,15 +732,15 @@ class OverlayService : Service() {
                 }
                 val cancel = makeButton("取消", Color.rgb(185, 28, 28)).apply {
                     backgroundTintList = null
-                    background = null
+                    background = OverlayActionCapsuleLineDrawable(Color.rgb(255, 138, 128), resources.displayMetrics.density)
                 }
                 val pickup = makeButton(if (order.pickedUpAtMs > 0L) "已取餐" else "待取餐", Color.rgb(180, 83, 9)).apply {
                     backgroundTintList = null
-                    background = null
+                    background = OverlayActionCapsuleLineDrawable(Color.rgb(255, 213, 128), resources.displayMetrics.density)
                 }
                 val deliver = makeButton("送達", Color.rgb(37, 99, 235)).apply {
                     backgroundTintList = null
-                    background = null
+                    background = OverlayActionCapsuleLineDrawable(Color.rgb(144, 202, 249), resources.displayMetrics.density)
                 }
                 listOf(cancel, pickup, deliver).forEachIndexed { index, button ->
                     actions.addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -1297,4 +1297,47 @@ class OverlayService : Service() {
         private const val CHANNEL_ID = "overlay_fg_channel"
         private const val NOTIFICATION_ID = 1001
     }
+}
+
+private class OverlayActionCapsuleLineDrawable(
+    private val lineColor: Int,
+    density: Float
+) : android.graphics.drawable.Drawable() {
+    private val frameWidth = 1f * density
+    private val lineWidth = 2.5f * density
+    private val radius = 999f * density
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        if (b.width() <= 0 || b.height() <= 0) return
+        val rect = android.graphics.RectF(
+            b.left + frameWidth / 2f,
+            b.top + frameWidth / 2f,
+            b.right - frameWidth / 2f,
+            b.bottom - frameWidth / 2f
+        )
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = frameWidth
+        paint.color = android.graphics.Color.rgb(105, 119, 137)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+
+        val save = canvas.save()
+        val clip = android.graphics.Path().apply {
+            addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW)
+        }
+        canvas.clipPath(clip)
+        paint.color = lineColor
+        paint.strokeWidth = lineWidth
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        val inset = radius * 0.55f
+        val y = rect.top + lineWidth / 2f
+        canvas.drawLine(rect.left + inset, y, rect.right - inset, y, paint)
+        canvas.restoreToCount(save)
+        paint.strokeCap = android.graphics.Paint.Cap.BUTT
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
