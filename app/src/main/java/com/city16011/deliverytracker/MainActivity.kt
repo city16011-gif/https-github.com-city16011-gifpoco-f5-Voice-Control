@@ -1468,11 +1468,11 @@ class MainActivity : AppCompatActivity() {
                 renderCurrentTab()
             }.apply {
                 background = if (picked) {
-                    PressLampDrawable(
+                    MetricActionLampDrawable(
                         Color.parseColor("#FF8A80"),
                         Color.parseColor("#B71C1C"),
-                        Color.parseColor("#FFF1EE"),
-                        verticalBaseGradient = true
+                        Color.parseColor("#FF8A80"),
+                        resources.displayMetrics.density
                     )
                 } else {
                     MetricActionLampDrawable(
