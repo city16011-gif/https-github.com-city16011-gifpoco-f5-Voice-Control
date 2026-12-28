@@ -35,7 +35,8 @@ data class DeliveryOrder(
     val displayOrderId: String = "",
     val timerStartedAtMs: Long = createdAtMs,
     val ocrMinutes: Double? = null,
-    val bonusAmount: Double? = null
+    val bonusAmount: Double? = null,
+    val lawDiffAmount: Double? = null
 )
 
 data class BiweeklyPeriod(
@@ -334,6 +335,7 @@ class OrderStore(private val context: Context) {
             distanceKm = if (incoming.distanceKm > 0.0) incoming.distanceKm else (existing?.distanceKm ?: 0.0),
             ocrMinutes = incoming.ocrMinutes ?: existing?.ocrMinutes,
             bonusAmount = incoming.bonusAmount ?: existing?.bonusAmount,
+            lawDiffAmount = existing?.lawDiffAmount ?: incoming.lawDiffAmount,
             cashCollected = existing?.cashCollected ?: incoming.cashCollected,
             hasCashPayment = incoming.hasCashPayment || (existing?.hasCashPayment == true),
             screenshotPath = incoming.screenshotPath.ifBlank { existing?.screenshotPath ?: "" },
@@ -443,7 +445,7 @@ class OrderStore(private val context: Context) {
         settledLawDiffTotal += diff
         addCumulativeTotalIncome(target.fare - target.cashCollected, nowMs)
         // 送達後保留該單原有 OCR 圖片路徑，供完成頁縮圖使用。
-        orders[orderId] = target.copy(isCompleted = true, deliveredAtMs = nowMs)
+        orders[orderId] = target.copy(isCompleted = true, deliveredAtMs = nowMs, lawDiffAmount = diff)
         saveOrdersToDisk()
         onOrderRemoved?.invoke(orderId)
     }
@@ -549,6 +551,7 @@ class OrderStore(private val context: Context) {
                 put("distanceKm", o.distanceKm)
                 o.ocrMinutes?.let { put("ocrMinutes", it) }
                 o.bonusAmount?.let { put("bonusAmount", it) }
+                o.lawDiffAmount?.let { put("lawDiffAmount", it) }
                 put("cashCollected", o.cashCollected)
                 put("hasCashPayment", o.hasCashPayment)
                 put("screenshotPath", o.screenshotPath)
@@ -607,6 +610,7 @@ class OrderStore(private val context: Context) {
                         distanceKm = obj.optDouble("distanceKm", 0.0),
                         ocrMinutes = if (obj.has("ocrMinutes") && !obj.isNull("ocrMinutes")) obj.optDouble("ocrMinutes") else null,
                         bonusAmount = if (obj.has("bonusAmount") && !obj.isNull("bonusAmount")) obj.optDouble("bonusAmount") else null,
+                        lawDiffAmount = if (obj.has("lawDiffAmount") && !obj.isNull("lawDiffAmount")) obj.optDouble("lawDiffAmount") else null,
                         cashCollected = obj.optDouble("cashCollected", 0.0),
                         hasCashPayment = obj.optBoolean("hasCashPayment", false),
                         screenshotPath = obj.optString("screenshotPath", ""),
