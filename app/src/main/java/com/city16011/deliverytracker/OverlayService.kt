@@ -510,9 +510,9 @@ class OverlayService : Service() {
                                 clipToPadding = true
                                 setPadding(0, dp(6), 0, dp(4))
                             }
-                            val previewWidth = bitmap.width.coerceAtMost(dp(308))
-                            val previewHeight = (bitmap.height.toDouble() * previewWidth / bitmap.width)
-                                .roundToInt().coerceAtLeast(1)
+                            val previewHeight = dp(132)
+                            val previewWidth = (bitmap.width.toDouble() * previewHeight / bitmap.height)
+                                .roundToInt().coerceAtMost(dp(308)).coerceAtLeast(1)
                             val preview = ImageView(this).apply {
                                 setImageBitmap(bitmap)
                                 scaleType = ImageView.ScaleType.FIT_CENTER
