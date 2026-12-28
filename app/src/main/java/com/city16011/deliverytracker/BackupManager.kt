@@ -73,8 +73,12 @@ class BackupManager(private val context: Context) {
                     put("storeName", o.storeName)
                     put("fare", o.fare)
                     put("distanceKm", o.distanceKm)
+                    o.ocrMinutes?.let { put("ocrMinutes", it) }
                     o.bonusAmount?.let { put("bonusAmount", it) }
                     put("cashCollected", o.cashCollected)
+                    put("hasCashPayment", o.hasCashPayment)
+                    put("displayOrderId", o.displayOrderId)
+                    put("timerStartedAtMs", o.timerStartedAtMs)
                     put("screenshotRelPath", relImg)
                     put("createdAtMs", o.createdAtMs)
                     put("pickedUpAtMs", o.pickedUpAtMs)
@@ -145,13 +149,17 @@ class BackupManager(private val context: Context) {
                     storeName = obj.optString("storeName", ""),
                     fare = obj.optDouble("fare", 0.0),
                     distanceKm = obj.optDouble("distanceKm", 0.0),
+                    ocrMinutes = if (obj.has("ocrMinutes") && !obj.isNull("ocrMinutes")) obj.optDouble("ocrMinutes") else null,
                     bonusAmount = if (obj.has("bonusAmount") && !obj.isNull("bonusAmount")) obj.optDouble("bonusAmount") else null,
                     cashCollected = obj.optDouble("cashCollected", 0.0),
+                    hasCashPayment = obj.optBoolean("hasCashPayment", false),
                     screenshotPath = diskPath,
                     createdAtMs = obj.optLong("createdAtMs", 0L),
                     pickedUpAtMs = obj.optLong("pickedUpAtMs", 0L),
                     deliveredAtMs = obj.optLong("deliveredAtMs", 0L),
-                    isCompleted = obj.optBoolean("isCompleted", false)
+                    isCompleted = obj.optBoolean("isCompleted", false),
+                    displayOrderId = obj.optString("displayOrderId", obj.optString("orderId", "")),
+                    timerStartedAtMs = obj.optLong("timerStartedAtMs", obj.optLong("createdAtMs", 0L))
                 )
             )
         }
@@ -356,9 +364,19 @@ class BackupManager(private val context: Context) {
                 merged.put(key, older.optLong(key))
             }
         }
+        if ((!newer.has("ocrMinutes") || newer.isNull("ocrMinutes")) && older.has("ocrMinutes")) {
+            merged.put("ocrMinutes", older.optDouble("ocrMinutes"))
+        }
         if ((!newer.has("bonusAmount") || newer.isNull("bonusAmount")) && older.has("bonusAmount")) {
             merged.put("bonusAmount", older.optDouble("bonusAmount"))
         }
+        if (newer.optString("displayOrderId").isBlank() && older.optString("displayOrderId").isNotBlank()) {
+            merged.put("displayOrderId", older.optString("displayOrderId"))
+        }
+        if (newer.optLong("timerStartedAtMs", 0L) <= 0L && older.optLong("timerStartedAtMs", 0L) > 0L) {
+            merged.put("timerStartedAtMs", older.optLong("timerStartedAtMs"))
+        }
+        merged.put("hasCashPayment", older.optBoolean("hasCashPayment", false) || newer.optBoolean("hasCashPayment", false))
         if (newer.optString("screenshotRelPath").isBlank() && older.optString("screenshotRelPath").isNotBlank()) {
             merged.put("screenshotRelPath", older.optString("screenshotRelPath"))
         }
