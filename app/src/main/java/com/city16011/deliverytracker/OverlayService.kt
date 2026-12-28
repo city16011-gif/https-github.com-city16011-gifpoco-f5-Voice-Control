@@ -705,13 +705,6 @@ class OverlayService : Service() {
                         }
                         setOnClickListener {
                             if (!hasFocus()) {
-                                // 先讓懸浮視窗取得輸入焦點，再要求 EditText focus，避免順序顛倒導致鍵盤不出現。
-                                val params = windowParams
-                                if (params != null) {
-                                    params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-                                    params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-                                    if (attached) runCatching { windowManager.updateViewLayout(root, params) }
-                                }
                                 requestFocus()
                                 post {
                                     setSelection(0, text.length)
