@@ -1057,10 +1057,10 @@ class OverlayService : Service() {
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, width, height), Path.Direction.CW) })
 
-            // Keep the idle bubble fully opaque with a deep purple base.
+            // Keep the idle bubble fully opaque with a light purple base.
             paint.shader = null
             paint.style = Paint.Style.FILL
-            paint.color = Color.rgb(55, 24, 92)
+            paint.color = Color.rgb(217, 184, 242)
             canvas.drawOval(0f, 0f, width, height, paint)
 
             val beamWidth = width * 1.30f
@@ -1070,9 +1070,9 @@ class OverlayService : Service() {
                 beamLeft, 0f, beamLeft + beamWidth, 0f,
                 intArrayOf(
                     Color.TRANSPARENT,
-                    Color.argb(150, 190, 25, 55),
-                    Color.rgb(255, 105, 125),
-                    Color.argb(230, 220, 25, 55),
+                    Color.argb(150, 220, 55, 30),
+                    Color.rgb(255, 128, 96),
+                    Color.argb(230, 255, 87, 51),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.22f, 0.5f, 0.76f, 1f),
@@ -1083,7 +1083,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = Color.argb(170, 225, 55, 85)
+            paint.color = Color.argb(170, 255, 87, 51)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
