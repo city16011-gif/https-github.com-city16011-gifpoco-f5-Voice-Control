@@ -75,6 +75,7 @@ class BackupManager(private val context: Context) {
                     put("distanceKm", o.distanceKm)
                     o.ocrMinutes?.let { put("ocrMinutes", it) }
                     o.bonusAmount?.let { put("bonusAmount", it) }
+                    o.lawDiffAmount?.let { put("lawDiffAmount", it) }
                     put("cashCollected", o.cashCollected)
                     put("hasCashPayment", o.hasCashPayment)
                     put("displayOrderId", o.displayOrderId)
@@ -151,6 +152,7 @@ class BackupManager(private val context: Context) {
                     distanceKm = obj.optDouble("distanceKm", 0.0),
                     ocrMinutes = if (obj.has("ocrMinutes") && !obj.isNull("ocrMinutes")) obj.optDouble("ocrMinutes") else null,
                     bonusAmount = if (obj.has("bonusAmount") && !obj.isNull("bonusAmount")) obj.optDouble("bonusAmount") else null,
+                    lawDiffAmount = if (obj.has("lawDiffAmount") && !obj.isNull("lawDiffAmount")) obj.optDouble("lawDiffAmount") else null,
                     cashCollected = obj.optDouble("cashCollected", 0.0),
                     hasCashPayment = obj.optBoolean("hasCashPayment", false),
                     screenshotPath = diskPath,
@@ -369,6 +371,9 @@ class BackupManager(private val context: Context) {
         }
         if ((!newer.has("bonusAmount") || newer.isNull("bonusAmount")) && older.has("bonusAmount")) {
             merged.put("bonusAmount", older.optDouble("bonusAmount"))
+        }
+        if ((!newer.has("lawDiffAmount") || newer.isNull("lawDiffAmount")) && older.has("lawDiffAmount")) {
+            merged.put("lawDiffAmount", older.optDouble("lawDiffAmount"))
         }
         if (newer.optString("displayOrderId").isBlank() && older.optString("displayOrderId").isNotBlank()) {
             merged.put("displayOrderId", older.optString("displayOrderId"))
