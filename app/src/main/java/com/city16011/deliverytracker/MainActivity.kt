@@ -1781,6 +1781,7 @@ class MainActivity : AppCompatActivity() {
             requestScreenshotMonitorPermission()
         }.apply {
             bindTopActionButton(this, TopActionIcon.LISTEN_SCREENSHOT, "監聽新截圖", primary = true)
+            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_monitor_lamp_orange)
             elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f)
             minWidth = 0
