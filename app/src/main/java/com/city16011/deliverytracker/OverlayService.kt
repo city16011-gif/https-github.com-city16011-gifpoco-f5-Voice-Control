@@ -647,6 +647,8 @@ class OverlayService : Service() {
                         setTextColor(Color.rgb(255, 215, 80))
                         textSize = 14f
                         setPadding(0, 0, dp(5), 0)
+                    }, LinearLayout.LayoutParams(-2, -2).apply {
+                        marginStart = -dp(10)
                     })
                     val cashInput = EditText(this).apply {
                         var confirmedCashText = if (order.cashCollected > 0.0) money(order.cashCollected) else ""
@@ -654,7 +656,7 @@ class OverlayService : Service() {
                         hint = "金額"
                         setTextColor(Color.WHITE)
                         setHintTextColor(Color.LTGRAY)
-                        textSize = 13f
+                        textSize = 14f
                         setSingleLine(true)
                         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
@@ -662,7 +664,7 @@ class OverlayService : Service() {
                         setSelectAllOnFocus(true)
                         setPadding(dp(5), dp(2), dp(5), dp(2))
                         background = rounded(Color.rgb(51, 65, 85), Color.rgb(245, 180, 45), 5)
-                        layoutParams = LinearLayout.LayoutParams(dp(50), dp(38))
+                        layoutParams = LinearLayout.LayoutParams(dp(60), dp(40))
                         onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
                             val params = windowParams
                             if (hasFocus) {
