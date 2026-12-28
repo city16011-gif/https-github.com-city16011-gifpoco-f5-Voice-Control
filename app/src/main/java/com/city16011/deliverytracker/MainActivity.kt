@@ -22,6 +22,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.Bundle
 import android.provider.Settings
 import android.provider.MediaStore
@@ -1386,13 +1387,25 @@ class MainActivity : AppCompatActivity() {
         homeCashValueView = null
         val badgeTotal = DiffEngine.calcTotalLawDiffBadge(store)
 
+        val idleLampDrawable = if (activeOrders.isEmpty()) ActiveOrdersIdleLampDrawable() else null
         val orderSection = column().apply {
-            background = makeCardDrawable()
+            background = idleLampDrawable ?: makeCardDrawable()
             setPadding(dp(12), dp(10), dp(12), dp(if (activeOrders.isNotEmpty()) 20 else 10))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(8) }
+            if (idleLampDrawable != null) {
+                addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(view: View) {
+                        idleLampDrawable.start()
+                    }
+
+                    override fun onViewDetachedFromWindow(view: View) {
+                        idleLampDrawable.stop()
+                    }
+                })
+            }
         }
         val orderTitleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3246,6 +3259,102 @@ class MainActivity : AppCompatActivity() {
         }
 
         @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    // 主頁進行中訂單為空時使用：金色光束由左往右循環，並由上往下照進框內。
+    // Drawable 作為 View 背景繪製，所有文字與子 View 都會自然顯示在光效上方。
+    private inner class ActiveOrdersIdleLampDrawable : Drawable() {
+        private val base = makeCardDrawable()
+        private val beamWidth = dp(22f).toFloat()
+        private val durationMs = 2400L
+        private var startedAt = 0L
+        private var running = false
+
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#55FBBF24")
+            maskFilter = BlurMaskFilter(dp(10f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+        }
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val frame = object : Runnable {
+            override fun run() {
+                if (!running) return
+                invalidateSelf()
+                scheduleSelf(this, SystemClock.uptimeMillis() + 16L)
+            }
+        }
+
+        fun start() {
+            if (running) return
+            running = true
+            startedAt = SystemClock.uptimeMillis()
+            scheduleSelf(frame, SystemClock.uptimeMillis() + 16L)
+        }
+
+        fun stop() {
+            running = false
+            unscheduleSelf(frame)
+        }
+
+        override fun draw(canvas: Canvas) {
+            base.bounds = bounds
+            base.draw(canvas)
+            if (!running || bounds.width() <= 0 || bounds.height() <= 0) return
+
+            val progress = ((SystemClock.uptimeMillis() - startedAt) % durationMs).toFloat() / durationMs
+            val leftLimit = bounds.left + dp(5f).toFloat()
+            val rightLimit = bounds.right - dp(5f).toFloat()
+            val centerX = leftLimit + (rightLimit - leftLimit) * progress
+            val top = bounds.top + dp(3f).toFloat()
+            val bottom = bounds.bottom - dp(3f).toFloat()
+            val beamRect = RectF(
+                centerX - beamWidth / 2f,
+                top,
+                centerX + beamWidth / 2f,
+                bottom
+            )
+            val clipRect = RectF(bounds).apply { inset(dp(2f).toFloat(), dp(2f).toFloat()) }
+            val radius = dp(14f).toFloat()
+            val save = canvas.save()
+            canvas.clipPath(Path().apply {
+                addRoundRect(clipRect, radius, radius, Path.Direction.CW)
+            })
+
+            // 光束沿頂部水平移動，亮度由上往下逐漸淡出；範圍限制在框內。
+            canvas.drawRoundRect(
+                RectF(beamRect).apply { inset(-dp(5f).toFloat(), 0f) },
+                dp(7f).toFloat(),
+                dp(7f).toFloat(),
+                glowPaint
+            )
+            beamPaint.shader = LinearGradient(
+                centerX, top, centerX, bottom,
+                intArrayOf(
+                    Color.parseColor("#99FDE68A"),
+                    Color.parseColor("#55FBBF24"),
+                    Color.parseColor("#18F59E0B"),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.28f, 0.72f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(beamRect, beamPaint)
+            beamPaint.shader = null
+            canvas.restoreToCount(save)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            base.alpha = alpha
+            glowPaint.alpha = alpha
+            beamPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            base.colorFilter = colorFilter
+            glowPaint.colorFilter = colorFilter
+            beamPaint.colorFilter = colorFilter
+        }
+
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
