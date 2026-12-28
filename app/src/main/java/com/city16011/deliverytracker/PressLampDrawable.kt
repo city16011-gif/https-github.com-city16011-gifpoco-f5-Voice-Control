@@ -142,6 +142,7 @@ internal class MetricActionLampDrawable(
         if (rect.width() <= 0f || rect.height() <= 0f) return
         val radius = rect.height() / 2f
 
+        // 原本紅／橘／綠配色仍作為底色，只改成由上往下的受光呈現。
         paint.alpha = drawableAlpha
         paint.colorFilter = drawableColorFilter
         paint.shader = LinearGradient(
@@ -155,29 +156,46 @@ internal class MetricActionLampDrawable(
             addRoundRect(rect, radius, radius, Path.Direction.CW)
         })
 
+        // 光束橫向覆蓋整顆膠囊，不做窄束，底部保留可見的同色受光。
         paint.shader = LinearGradient(
-            rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+            rect.left, rect.top, rect.left, rect.bottom,
             intArrayOf(
-                Color.argb(105, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor)),
-                Color.argb(48, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor)),
-                Color.argb(0, Color.red(lampColor), Color.green(lampColor), Color.blue(lampColor))
+                withLampAlpha(150),
+                withLampAlpha(112),
+                withLampAlpha(72),
+                withLampAlpha(34)
             ),
-            floatArrayOf(0f, 0.48f, 1f),
+            floatArrayOf(0f, 0.38f, 0.76f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawRoundRect(rect, radius, radius, paint)
 
+        // 上緣完整燈線，清楚可見；文字由按鈕本身繪製在背景上方。
         paint.shader = null
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2f * density
-        paint.strokeCap = Paint.Cap.BUTT
+        paint.strokeWidth = maxOf(2.5f * density, rect.height() * 0.075f)
+        paint.strokeCap = Paint.Cap.ROUND
         paint.color = lampColor
         paint.alpha = drawableAlpha
-        canvas.drawLine(rect.left, rect.top + density, rect.right, rect.top + density, paint)
+        canvas.drawLine(
+            rect.left + radius * 0.55f,
+            rect.top + paint.strokeWidth / 2f,
+            rect.right - radius * 0.55f,
+            rect.top + paint.strokeWidth / 2f,
+            paint
+        )
         paint.style = Paint.Style.FILL
         canvas.restoreToCount(save)
         paint.shader = null
+        paint.colorFilter = null
     }
+
+    private fun withLampAlpha(alpha: Int): Int = Color.argb(
+        alpha * drawableAlpha / 255,
+        Color.red(lampColor),
+        Color.green(lampColor),
+        Color.blue(lampColor)
+    )
 
     override fun setAlpha(alpha: Int) {
         drawableAlpha = alpha.coerceIn(0, 255)
