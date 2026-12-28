@@ -1455,15 +1455,11 @@ class MainActivity : AppCompatActivity() {
                 store.cancelOrder(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(
-                        Color.parseColor("#FF8A80"),
-                        Color.parseColor("#B71C1C")
-                    )
-                ).apply {
-                    cornerRadius = dp(999).toFloat()
-                }
+                background = PressLampDrawable(
+                    Color.parseColor("#FF8A80"),
+                    Color.parseColor("#B71C1C"),
+                    Color.parseColor("#FFF1EE")
+                )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             actions.addView(actionButton(if (picked) "取消取餐" else "待取餐") {
@@ -1471,21 +1467,17 @@ class MainActivity : AppCompatActivity() {
                 renderCurrentTab()
             }.apply {
                 background = if (picked) {
-                    GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(
-                            Color.parseColor("#FF8A80"),
-                            Color.parseColor("#B71C1C")
-                        )
-                    ).apply { cornerRadius = dp(999).toFloat() }
+                    PressLampDrawable(
+                        Color.parseColor("#FF8A80"),
+                        Color.parseColor("#B71C1C"),
+                        Color.parseColor("#FFF1EE")
+                    )
                 } else {
-                    GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(
-                            Color.parseColor("#FFD180"),
-                            Color.parseColor("#C65D00")
-                        )
-                    ).apply { cornerRadius = dp(999).toFloat() }
+                    PressLampDrawable(
+                        Color.parseColor("#FFD180"),
+                        Color.parseColor("#C65D00"),
+                        Color.parseColor("#FFF5DE")
+                    )
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
@@ -1495,15 +1487,11 @@ class MainActivity : AppCompatActivity() {
                 store.markDelivered(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(
-                        Color.parseColor("#80E0B5"),
-                        Color.parseColor("#006B4F")
-                    )
-                ).apply {
-                    cornerRadius = dp(999).toFloat()
-                }
+                background = PressLampDrawable(
+                    Color.parseColor("#80E0B5"),
+                    Color.parseColor("#006B4F"),
+                    Color.parseColor("#E5FFF2")
+                )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
                 }
