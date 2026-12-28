@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Shader
@@ -1053,7 +1054,7 @@ class OverlayService : Service() {
 
             val save = canvas.save()
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
-            canvas.clipOval(0f, 0f, width, height)
+            canvas.clipOval(RectF(0f, 0f, width, height))
 
             val beamWidth = width * 0.84f
             val progress = (android.os.SystemClock.uptimeMillis() % cycleMs).toFloat() / cycleMs
