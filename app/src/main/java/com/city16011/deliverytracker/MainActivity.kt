@@ -1076,7 +1076,7 @@ class MainActivity : AppCompatActivity() {
     ) {
         button.text = label
         // 沿用專案既有的主／次按鈕 Drawable，避免引入不存在的新樣式資源。
-        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(homeGradientBg(12), intArrayOf(DashboardTheme.activeStart, DashboardTheme.activeMid, DashboardTheme.activeEnd), DashboardTheme.activeStroke, resources.displayMetrics.density) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
+        button.background = if (primary && label == "監聽新截圖") MainActionCapsuleLineDrawable(homeGradientBg(12), resources.displayMetrics.density) else if (primary) homeGradientBg(12) else homeOutlineBg(12)
         button.setTextColor(Color.parseColor("#F8FAFC"))
         val iconSize = dp(18)
         val icon = makeActionIconDrawable(
@@ -3494,10 +3494,14 @@ class MainActivity : AppCompatActivity() {
 
 private class MainActionCapsuleLineDrawable(
     private val base: Drawable,
-    private val lampColors: IntArray,
-    private val frameColor: Int,
     density: Float
 ) : Drawable() {
+    private val lampColors = intArrayOf(
+        android.graphics.Color.parseColor("#D97706"),
+        android.graphics.Color.parseColor("#EA580C"),
+        android.graphics.Color.parseColor("#B45309")
+    )
+    private val frameColor = android.graphics.Color.parseColor("#FBBF24")
     private val lineWidth = 2.5f * density
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val beamPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
