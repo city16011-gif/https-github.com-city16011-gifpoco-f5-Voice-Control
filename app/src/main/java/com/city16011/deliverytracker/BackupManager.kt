@@ -45,6 +45,7 @@ class BackupManager(private val context: Context) {
             val totalIncomeState = store.getCumulativeTotalIncomeBackupState()
             put("cumulativeTotalIncome", totalIncomeState.first)
             put("cumulativeTotalIncomeWeekBoundary", totalIncomeState.second)
+            store.getLastWeekStatsSnapshot()?.let { put("lastWeekStatsSnapshot", it.toJson()) }
             val cfg = store.getLawConfig()
             put("lawConfig", JSONObject().apply {
                 put("minHourlyWage", cfg.minHourlyWage)
@@ -188,6 +189,10 @@ class BackupManager(private val context: Context) {
 
         val settledDiff = root.optDouble("settledLawDiffTotal", 0.0)
         store.replaceAllFromRestore(restoredOrders, restoredPeriods, settledDiff)
+        // 新版備份還原整份上週統計；舊版備份沒有此欄位時清除舊裝置殘留快照。
+        val lastWeekSnapshot = root.optJSONObject("lastWeekStatsSnapshot")
+            ?.let { runCatching { WeeklyStatsSnapshot.fromJson(it) }.getOrNull() }
+        store.restoreLastWeekStatsSnapshot(lastWeekSnapshot)
         // 舊版備份沒有總收入欄位時保留目前值；新版備份則完整還原金額與週期邊界。
         if (root.has("cumulativeTotalIncome") && root.has("cumulativeTotalIncomeWeekBoundary")) {
             val totalIncome = root.optDouble("cumulativeTotalIncome", 0.0)
@@ -312,6 +317,10 @@ class BackupManager(private val context: Context) {
                     put("cumulativeTotalIncome", incomeSource.optDouble("cumulativeTotalIncome", 0.0))
                     put("cumulativeTotalIncomeWeekBoundary", incomeSource.optLong("cumulativeTotalIncomeWeekBoundary", 0L))
                 }
+                val lastWeekSnapshotSource = listOf(firstRoot, secondRoot)
+                    .mapNotNull { it.optJSONObject("lastWeekStatsSnapshot") }
+                    .maxByOrNull { it.optLong("endMs", 0L) }
+                lastWeekSnapshotSource?.let { put("lastWeekStatsSnapshot", JSONObject(it.toString())) }
                 put("lawConfig", secondRoot.optJSONObject("lawConfig") ?: firstRoot.optJSONObject("lawConfig") ?: JSONObject())
                 put("orders", JSONArray().apply { orderMap.values.forEach { put(it) } })
                 put("periods", JSONArray().apply { periodMap.values.forEach { put(it) } })
