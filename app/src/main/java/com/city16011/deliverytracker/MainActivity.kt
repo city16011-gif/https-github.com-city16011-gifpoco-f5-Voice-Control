@@ -2303,16 +2303,27 @@ class MainActivity : AppCompatActivity() {
                 it.isCompleted && !it.isCancelled && timestamp >= todayStart && timestamp < tomorrowStart
             }
         }
-        val stats = DiffEngine.summarize(rangeOrders, config)
-        val totalLawDiff = rangeOrders.sumOf { order ->
+        val lastWeekSnapshot = if (statsRange == "LAST_WEEK") store.getLastWeekStatsSnapshot() else null
+        val computedStats = DiffEngine.summarize(rangeOrders, config)
+        val stats = lastWeekSnapshot?.let { snapshot ->
+            PeriodStats(
+                orderCount = snapshot.orderCount,
+                grossFare = snapshot.grossFare,
+                cashCollected = snapshot.cashCollected,
+                netIncome = snapshot.grossFare - snapshot.cashCollected,
+                totalKm = snapshot.totalKm,
+                totalLawDiff = snapshot.totalLawDiff
+            )
+        } ?: computedStats
+        val totalLawDiff = lastWeekSnapshot?.totalLawDiff ?: rangeOrders.sumOf { order ->
             val groupCount = rangeOrders.count {
                 if (order.groupId.isBlank()) it.orderId == order.orderId else it.groupId == order.groupId
             }
             DiffEngine.calcOrderLawDiff(order, config, now, groupCount)
         }
-        val totalLegalIncome = stats.grossFare + totalLawDiff
+        val totalLegalIncome = lastWeekSnapshot?.totalLegalIncome ?: (stats.grossFare + totalLawDiff)
         // 統計時間統一使用專法共用的逐筆服務時間，夾疊單各筆分別計算。
-        val totalWorkDurationMs = rangeOrders.sumOf { order ->
+        val totalWorkDurationMs = lastWeekSnapshot?.totalWorkDurationMs ?: rangeOrders.sumOf { order ->
             DiffEngine.calcOrderServiceDurationMs(order, now)
         }
         val totalWorkSeconds = totalWorkDurationMs / 1000L
@@ -2324,20 +2335,21 @@ class MainActivity : AppCompatActivity() {
             totalWorkSeconds % 60L
         )
         val totalHours = totalWorkDurationMs / 3600000.0
-        val averageHourly = if (totalHours > 0.0) stats.grossFare / totalHours else 0.0
-        val averageFare = if (rangeOrders.isNotEmpty()) stats.grossFare / rangeOrders.size else 0.0
-        val averagePerKm = if (stats.totalKm > 0.0) stats.grossFare / stats.totalKm else 0.0
+        val averageHourly = lastWeekSnapshot?.averageHourly ?: if (totalHours > 0.0) stats.grossFare / totalHours else 0.0
+        val averageFare = lastWeekSnapshot?.averageFare ?: if (rangeOrders.isNotEmpty()) stats.grossFare / rangeOrders.size else 0.0
+        val averagePerKm = lastWeekSnapshot?.averagePerKm ?: if (stats.totalKm > 0.0) stats.grossFare / stats.totalKm else 0.0
         val averageMinutes = if (rangeOrders.isNotEmpty()) {
             totalWorkDurationMs / 60000.0 / rangeOrders.size
         } else 0.0
         // 總收入跨日累計；每週一 04:00 僅在餘額為正數時歸零。
-        val netIncome = if (statsRange == "LAST_WEEK") {
+        val netIncome = lastWeekSnapshot?.totalIncome ?: if (statsRange == "LAST_WEEK") {
             rangeOrders.sumOf { it.fare - it.cashCollected }
         } else {
             store.getCumulativeTotalIncome(now)
         }
         // 加成統計只計入目前統計區間內已完成訂單的 OCR 加成；總額為 0 時不顯示。
-        val totalBonus = rangeOrders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
+        val totalBonus = lastWeekSnapshot?.totalBonus
+            ?: rangeOrders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
 
         val rangeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
