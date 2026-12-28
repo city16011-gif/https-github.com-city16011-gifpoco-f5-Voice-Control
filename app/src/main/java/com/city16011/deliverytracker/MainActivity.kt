@@ -1455,11 +1455,11 @@ class MainActivity : AppCompatActivity() {
                 store.cancelOrder(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = PressLampDrawable(
+                background = MetricActionLampDrawable(
                     Color.parseColor("#FF8A80"),
                     Color.parseColor("#B71C1C"),
-                    Color.parseColor("#FFF1EE"),
-                    verticalBaseGradient = true
+                    Color.parseColor("#FF8A80"),
+                    resources.displayMetrics.density
                 )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -1475,11 +1475,11 @@ class MainActivity : AppCompatActivity() {
                         verticalBaseGradient = true
                     )
                 } else {
-                    PressLampDrawable(
+                    MetricActionLampDrawable(
                         Color.parseColor("#FFD180"),
                         Color.parseColor("#C65D00"),
-                        Color.parseColor("#FFF5DE"),
-                        verticalBaseGradient = true
+                        Color.parseColor("#FFD180"),
+                        resources.displayMetrics.density
                     )
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -1490,11 +1490,11 @@ class MainActivity : AppCompatActivity() {
                 store.markDelivered(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = PressLampDrawable(
+                background = MetricActionLampDrawable(
                     Color.parseColor("#80E0B5"),
                     Color.parseColor("#006B4F"),
-                    Color.parseColor("#E5FFF2"),
-                    verticalBaseGradient = true
+                    Color.parseColor("#80E0B5"),
+                    resources.displayMetrics.density
                 )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
