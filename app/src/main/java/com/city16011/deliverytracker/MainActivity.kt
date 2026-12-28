@@ -1458,7 +1458,8 @@ class MainActivity : AppCompatActivity() {
                 background = PressLampDrawable(
                     Color.parseColor("#FF8A80"),
                     Color.parseColor("#B71C1C"),
-                    Color.parseColor("#FFF1EE")
+                    Color.parseColor("#FFF1EE"),
+                    verticalBaseGradient = true
                 )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -1470,13 +1471,15 @@ class MainActivity : AppCompatActivity() {
                     PressLampDrawable(
                         Color.parseColor("#FF8A80"),
                         Color.parseColor("#B71C1C"),
-                        Color.parseColor("#FFF1EE")
+                        Color.parseColor("#FFF1EE"),
+                        verticalBaseGradient = true
                     )
                 } else {
                     PressLampDrawable(
                         Color.parseColor("#FFD180"),
                         Color.parseColor("#C65D00"),
-                        Color.parseColor("#FFF5DE")
+                        Color.parseColor("#FFF5DE"),
+                        verticalBaseGradient = true
                     )
                 }
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -1490,7 +1493,8 @@ class MainActivity : AppCompatActivity() {
                 background = PressLampDrawable(
                     Color.parseColor("#80E0B5"),
                     Color.parseColor("#006B4F"),
-                    Color.parseColor("#E5FFF2")
+                    Color.parseColor("#E5FFF2"),
+                    verticalBaseGradient = true
                 )
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
