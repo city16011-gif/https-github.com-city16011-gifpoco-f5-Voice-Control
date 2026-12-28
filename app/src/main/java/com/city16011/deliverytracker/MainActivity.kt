@@ -1009,6 +1009,7 @@ class MainActivity : AppCompatActivity() {
             style = Paint.Style.FILL
             color = Color.parseColor("#0B0F17")
         }
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(5f).toFloat()
@@ -1019,17 +1020,39 @@ class MainActivity : AppCompatActivity() {
         override fun draw(canvas: Canvas) {
             val rect = RectF(bounds).apply { inset(dp(3f).toFloat(), dp(3f).toFloat()) }
             val radius = dp(9f).toFloat()
-            canvas.drawRoundRect(rect, radius, radius, glowPaint)
             canvas.drawRoundRect(rect, radius, radius, fillPaint)
+
+            // 黃色燈光由上往下垂直照亮整個按鈕框，左右保持等寬，不做喇叭形收窄。
+            val save = canvas.save()
+            canvas.clipPath(Path().apply {
+                addRoundRect(rect, radius, radius, Path.Direction.CW)
+            })
+            beamPaint.shader = LinearGradient(
+                rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+                intArrayOf(
+                    Color.parseColor("#77FBBF24"),
+                    Color.parseColor("#40FBBF24"),
+                    Color.parseColor("#08FBBF24")
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(rect, radius, radius, beamPaint)
+            canvas.restoreToCount(save)
+
+            // 保留原本按鈕外圍的黃色光暈。
+            canvas.drawRoundRect(rect, radius, radius, glowPaint)
         }
 
         override fun setAlpha(alpha: Int) {
             fillPaint.alpha = alpha
+            beamPaint.alpha = alpha
             glowPaint.alpha = alpha
         }
 
         override fun setColorFilter(colorFilter: ColorFilter?) {
             fillPaint.colorFilter = colorFilter
+            beamPaint.colorFilter = colorFilter
             glowPaint.colorFilter = colorFilter
         }
 
