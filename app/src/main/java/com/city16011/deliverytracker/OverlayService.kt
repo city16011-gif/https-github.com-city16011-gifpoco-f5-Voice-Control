@@ -648,7 +648,7 @@ class OverlayService : Service() {
                         textSize = 14f
                         setPadding(0, 0, dp(5), 0)
                     }, LinearLayout.LayoutParams(-2, -2).apply {
-                        marginStart = -dp(10)
+                        marginStart = -dp(12)
                     })
                     val cashInput = EditText(this).apply {
                         var confirmedCashText = ""
