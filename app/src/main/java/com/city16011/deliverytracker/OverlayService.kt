@@ -507,7 +507,7 @@ class OverlayService : Service() {
                                 orientation = LinearLayout.VERTICAL
                                 clipChildren = true
                                 clipToPadding = true
-                                setPadding(0, dp(6), 0, dp(4))
+                                setPadding(0, dp(1), 0, dp(9))
                             }
                             val imageFrame = android.widget.FrameLayout(this).apply {
                                 layoutParams = LinearLayout.LayoutParams(-1, dp(132))
@@ -523,6 +523,9 @@ class OverlayService : Service() {
                                 setImageBitmap(bitmap)
                                 scaleType = ImageView.ScaleType.FIT_CENTER
                                 layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                                pivotY = 0f
+                                scaleX = 1.06f
+                                scaleY = 1.06f
                                 setBackgroundColor(Color.TRANSPARENT)
                             }
                             imageFrame.addView(preview)
@@ -532,8 +535,8 @@ class OverlayService : Service() {
                                 if (frameWidth > 0 && frameHeight > 0 && bitmap.width > 0 && bitmap.height > 0) {
                                     val fittedWidth = minOf(
                                         frameWidth.toFloat(),
-                                        frameHeight.toFloat() * bitmap.width.toFloat() / bitmap.height.toFloat()
-                                    ).toInt().coerceAtLeast(1)
+                                        frameHeight.toFloat() * bitmap.width.toFloat() / bitmap.height.toFloat() * 1.06f
+                                    ).toInt().coerceIn(1, frameWidth)
                                     val backingParams = imageBacking.layoutParams as android.widget.FrameLayout.LayoutParams
                                     if (backingParams.width != fittedWidth) {
                                         backingParams.width = fittedWidth
