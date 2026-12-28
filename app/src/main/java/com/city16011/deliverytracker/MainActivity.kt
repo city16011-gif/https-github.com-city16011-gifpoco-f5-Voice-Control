@@ -3266,7 +3266,7 @@ class MainActivity : AppCompatActivity() {
     // Drawable 作為 View 背景繪製，所有文字與子 View 都會自然顯示在光效上方。
     private inner class ActiveOrdersIdleLampDrawable : Drawable() {
         private val base = makeCardDrawable()
-        private val beamWidth = dp(22f).toFloat()
+        private val beamWidth = dp(36f).toFloat()
         private val durationMs = 2400L
         private var startedAt = 0L
         private var running = false
