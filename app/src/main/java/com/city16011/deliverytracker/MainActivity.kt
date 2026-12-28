@@ -1455,14 +1455,14 @@ class MainActivity : AppCompatActivity() {
                 store.cancelOrder(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = null
+                background = MainActionCapsuleLineDrawable(Color.parseColor("#FF8A80"), resources.displayMetrics.density)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             actions.addView(actionButton(if (picked) "取消取餐" else "待取餐") {
                 store.togglePickedUp(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = null
+                background = MainActionCapsuleLineDrawable(Color.parseColor("#FFD180"), resources.displayMetrics.density)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
                 }
@@ -1471,7 +1471,7 @@ class MainActivity : AppCompatActivity() {
                 store.markDelivered(order.orderId)
                 renderCurrentTab()
             }.apply {
-                background = null
+                background = MainActionCapsuleLineDrawable(Color.parseColor("#80E0B5"), resources.displayMetrics.density)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(6)
                 }
@@ -3487,4 +3487,47 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
+}
+
+private class MainActionCapsuleLineDrawable(
+    private val lineColor: Int,
+    density: Float
+) : android.graphics.drawable.Drawable() {
+    private val frameWidth = 1f * density
+    private val lineWidth = 2.5f * density
+    private val radius = 999f * density
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        if (b.width() <= 0 || b.height() <= 0) return
+        val rect = android.graphics.RectF(
+            b.left + frameWidth / 2f,
+            b.top + frameWidth / 2f,
+            b.right - frameWidth / 2f,
+            b.bottom - frameWidth / 2f
+        )
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = frameWidth
+        paint.color = android.graphics.Color.rgb(105, 119, 137)
+        canvas.drawRoundRect(rect, radius, radius, paint)
+
+        val save = canvas.save()
+        val clip = android.graphics.Path().apply {
+            addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW)
+        }
+        canvas.clipPath(clip)
+        paint.color = lineColor
+        paint.strokeWidth = lineWidth
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        val inset = radius * 0.55f
+        val y = rect.top + lineWidth / 2f
+        canvas.drawLine(rect.left + inset, y, rect.right - inset, y, paint)
+        canvas.restoreToCount(save)
+        paint.strokeCap = android.graphics.Paint.Cap.BUTT
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
