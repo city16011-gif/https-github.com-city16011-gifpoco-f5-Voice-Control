@@ -3497,9 +3497,9 @@ private class MainActionCapsuleLineDrawable(
     density: Float
 ) : Drawable() {
     private val lampColors = intArrayOf(
-        android.graphics.Color.parseColor("#D97706"),
-        android.graphics.Color.parseColor("#EA580C"),
-        android.graphics.Color.parseColor("#B45309")
+        android.graphics.Color.parseColor("#F59E0B"),
+        android.graphics.Color.parseColor("#FBBF24"),
+        android.graphics.Color.parseColor("#D97706")
     )
     private val frameColor = android.graphics.Color.parseColor("#FBBF24")
     private val lineWidth = 2.5f * density
