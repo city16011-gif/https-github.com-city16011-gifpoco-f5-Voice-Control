@@ -635,6 +635,74 @@ class MainActivity : AppCompatActivity() {
         @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
+    // 主頁金額／公里／分鐘欄位：保留深色底，只顯示上方燈線與框內垂直下照光。
+    private fun makeMetricLampBackground(
+        active: Boolean,
+        lampHex: String,
+        cornerDp: Int = 12
+    ): Drawable = object : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.parseColor("#111620")
+        }
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val lampPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2f).toFloat()
+            strokeCap = Paint.Cap.BUTT
+        }
+
+        override fun draw(canvas: Canvas) {
+            val box = RectF(bounds).apply { inset(dp(2f).toFloat(), dp(2f).toFloat()) }
+            val radius = dp(cornerDp).toFloat()
+            canvas.drawRoundRect(box, radius, radius, fillPaint)
+
+            val save = canvas.save()
+            canvas.clipPath(Path().apply {
+                addRoundRect(box, radius, radius, Path.Direction.CW)
+            })
+
+            if (active) {
+                val color = Color.parseColor(lampHex)
+                beamPaint.shader = LinearGradient(
+                    box.centerX(), box.top, box.centerX(), box.bottom,
+                    intArrayOf(
+                        Color.argb(105, Color.red(color), Color.green(color), Color.blue(color)),
+                        Color.argb(48, Color.red(color), Color.green(color), Color.blue(color)),
+                        Color.argb(0, Color.red(color), Color.green(color), Color.blue(color))
+                    ),
+                    floatArrayOf(0f, 0.48f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(box, radius, radius, beamPaint)
+                lampPaint.color = color
+            } else {
+                beamPaint.shader = null
+                lampPaint.color = Color.parseColor("#526174")
+            }
+
+            // 上方燈線完整沿欄位寬度；光束只在框內向下淡出，不加外圍光暈。
+            val lampY = box.top + dp(1f).toFloat()
+            canvas.drawLine(box.left, lampY, box.right, lampY, lampPaint)
+            canvas.restoreToCount(save)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            fillPaint.alpha = alpha
+            beamPaint.alpha = alpha
+            lampPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            fillPaint.colorFilter = colorFilter
+            beamPaint.colorFilter = colorFilter
+            lampPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
     private fun bindThreeBoxesGlow(
         amountBox: View, amountTv: TextView, amountHit: Boolean,
         kmBox: View, kmTv: TextView, kmHit: Boolean, ratePerKm: Double?,
@@ -643,20 +711,35 @@ class MainActivity : AppCompatActivity() {
         val amountActive = amountHit && amountTv.text.isNotBlank()
         val kmActive = kmHit && kmTv.text.isNotBlank()
         val minActive = minHit && minTv.text.isNotBlank()
-        val activeBorder = "#FBBF24"
-        val activeGlow = "#26F59E0B"
-        val activeTop = "#26231C"
 
-        amountBox.background = makeMetricBoxGlow(amountActive, activeBorder, activeGlow, activeTop)
-        kmBox.background = makeMetricBoxGlow(kmActive, activeBorder, activeGlow, activeTop)
-        minBox.background = makeMetricBoxGlow(minActive, activeBorder, activeGlow, activeTop)
+        val kmValue = Regex("""\\d+(?:\\.\\d+)?""")
+            .find(kmTv.text.toString())?.value?.toDoubleOrNull()
+        val minValue = Regex("""\\d+(?:\\.\\d+)?""")
+            .find(minTv.text.toString())?.value?.toDoubleOrNull()
 
+        val amountColor = "#FBBF24" // 金額：黃色
+        val kmColor = when {
+            kmValue == null -> "#7DD3FC"
+            kmValue > 3.0 -> "#EF4444"
+            else -> "#7DD3FC"
+        }
+        val minColor = when {
+            minValue == null -> "#A78BFA"
+            minValue > 15.0 -> "#EF4444"
+            else -> "#A78BFA"
+        }
+
+        amountBox.background = makeMetricLampBackground(amountActive, amountColor)
+        kmBox.background = makeMetricLampBackground(kmActive, kmColor)
+        minBox.background = makeMetricLampBackground(minActive, minColor)
+
+        // 文字維持原本白色並繪製在背景光束上方，確保不被燈光遮住。
         amountTv.setTextColor(Color.WHITE)
-        amountTv.setShadowLayer(if (amountActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
+        amountTv.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         kmTv.setTextColor(Color.WHITE)
-        kmTv.setShadowLayer(if (kmActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
+        kmTv.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         minTv.setTextColor(Color.WHITE)
-        minTv.setShadowLayer(if (minActive) dp(1).toFloat() else 0f, 0f, 0f, Color.parseColor("#66FFFFFF"))
+        minTv.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
     }
 
     private fun bindHomeMetricBoxes(hit: Boolean) {
