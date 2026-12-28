@@ -664,7 +664,7 @@ class OverlayService : Service() {
                         setSelectAllOnFocus(true)
                         setPadding(dp(5), dp(2), dp(5), dp(2))
                         background = rounded(Color.rgb(51, 65, 85), Color.rgb(245, 180, 45), 5)
-                        layoutParams = LinearLayout.LayoutParams(dp(60), dp(40))
+                        layoutParams = LinearLayout.LayoutParams(dp(65), dp(40))
                         onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
                             val params = windowParams
                             if (hasFocus) {
