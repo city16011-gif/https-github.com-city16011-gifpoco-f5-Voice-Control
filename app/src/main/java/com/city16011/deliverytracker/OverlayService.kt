@@ -505,6 +505,7 @@ class OverlayService : Service() {
                             previewBitmaps.add(bitmap)
                             val imageRow = LinearLayout(this).apply {
                                 orientation = LinearLayout.VERTICAL
+                                gravity = Gravity.CENTER_HORIZONTAL
                                 clipChildren = true
                                 clipToPadding = true
                                 setPadding(0, dp(6), 0, dp(4))
@@ -512,7 +513,11 @@ class OverlayService : Service() {
                             val preview = ImageView(this).apply {
                                 setImageBitmap(bitmap)
                                 scaleType = ImageView.ScaleType.FIT_CENTER
-                                layoutParams = LinearLayout.LayoutParams(-1, dp(132))
+                                adjustViewBounds = true
+                                layoutParams = LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                )
                                 setBackgroundColor(Color.rgb(12, 18, 28))
                             }
                             preview.setOnClickListener { showImagePopup(preview) }
