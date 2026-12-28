@@ -3155,29 +3155,20 @@ class MainActivity : AppCompatActivity() {
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
-    // 統計區間選取時使用：保留原本深色按鈕底板，只在背景畫出由上往下擴散的藍光。
+    // 統計區間選取時使用：燈條完整貼齊按鈕寬度，藍光垂直向下覆蓋整個按鈕框。
     private fun makeStatsLampButtonDrawable(): Drawable = object : Drawable() {
         private val base = makeInactiveButtonDrawable(8)
-        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, dp(36f).toFloat(),
-                intArrayOf(
-                    Color.parseColor("#B838BDF8"),
-                    Color.parseColor("#6638BDF8"),
-                    Color.parseColor("#0038BDF8")
-                ),
-                floatArrayOf(0f, 0.34f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
+        private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val lampGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#CC38BDF8")
+            strokeWidth = dp(5f).toFloat()
+            strokeCap = Paint.Cap.BUTT
             maskFilter = BlurMaskFilter(dp(5f).toFloat(), BlurMaskFilter.Blur.NORMAL)
         }
         private val lampPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#FF8ADFFF")
             strokeWidth = dp(2f).toFloat()
-            strokeCap = Paint.Cap.ROUND
+            strokeCap = Paint.Cap.BUTT
         }
 
         override fun draw(canvas: Canvas) {
@@ -3193,21 +3184,24 @@ class MainActivity : AppCompatActivity() {
                 addRoundRect(clipRect, radius, radius, Path.Direction.CW)
             })
 
-            // 光束由上方燈條向下展開，並在按鈕下半部逐漸淡出。
-            val beam = Path().apply {
-                moveTo(b.left + b.width() * 0.34f, b.top.toFloat())
-                lineTo(b.left + b.width() * 0.66f, b.top.toFloat())
-                lineTo(b.left + b.width() * 0.96f, (b.top + dp(34f)).toFloat())
-                lineTo(b.left + b.width() * 0.04f, (b.top + dp(34f)).toFloat())
-                close()
-            }
-            canvas.drawPath(beam, beamPaint)
+            // 整個按鈕寬度同步受光，光線保持垂直，不向左右收窄。
+            beamPaint.shader = LinearGradient(
+                b.left.toFloat(), b.top.toFloat(),
+                b.left.toFloat(), b.bottom.toFloat(),
+                intArrayOf(
+                    Color.parseColor("#7738BDF8"),
+                    Color.parseColor("#4438BDF8"),
+                    Color.parseColor("#1038BDF8")
+                ),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(clipRect, beamPaint)
 
+            // 燈條從按鈕左緣延伸到右緣，長度與按鈕本身一致。
             val lampY = b.top + dp(3f).toFloat()
-            val lampLeft = b.left + b.width() * 0.22f
-            val lampRight = b.left + b.width() * 0.78f
-            canvas.drawLine(lampLeft, lampY, lampRight, lampY, lampGlowPaint)
-            canvas.drawLine(lampLeft, lampY, lampRight, lampY, lampPaint)
+            canvas.drawLine(b.left.toFloat(), lampY, b.right.toFloat(), lampY, lampGlowPaint)
+            canvas.drawLine(b.left.toFloat(), lampY, b.right.toFloat(), lampY, lampPaint)
             canvas.restoreToCount(save)
         }
 
