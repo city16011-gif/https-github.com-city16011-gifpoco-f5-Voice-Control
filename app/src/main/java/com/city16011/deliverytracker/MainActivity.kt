@@ -1925,11 +1925,9 @@ class MainActivity : AppCompatActivity() {
             previewCard.addView(previewFrame)
         }
 
-        val captionText = summaryStatusText.ifBlank {
-            displayOcrOrder?.storeName?.ifBlank {
-                displayOcrOrder?.displayOrderId?.ifBlank { displayOcrOrder?.orderId ?: "目前沒有圖卡資料" }
-            } ?: "目前沒有圖卡資料"
-        }
+        val captionText = displayOcrOrder?.let { order ->
+            "接單時間：${order.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}"
+        } ?: "目前沒有圖卡資料"
         previewCard.addView(labelText(captionText, 12f, true, "#CBD5E1").apply {
             setPadding(0, dp(6), 0, dp(2))
         })
