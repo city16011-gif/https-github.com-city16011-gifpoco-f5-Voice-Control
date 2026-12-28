@@ -1010,19 +1010,13 @@ class MainActivity : AppCompatActivity() {
             color = Color.parseColor("#0B0F17")
         }
         private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = dp(5f).toFloat()
-            color = Color.parseColor("#E6FBBF24")
-            maskFilter = BlurMaskFilter(dp(10f).toFloat(), BlurMaskFilter.Blur.NORMAL)
-        }
 
         override fun draw(canvas: Canvas) {
             val rect = RectF(bounds).apply { inset(dp(3f).toFloat(), dp(3f).toFloat()) }
             val radius = dp(9f).toFloat()
             canvas.drawRoundRect(rect, radius, radius, fillPaint)
 
-            // 黃色燈光由上往下垂直照亮整個按鈕框，左右保持等寬，不做喇叭形收窄。
+            // 只保留上方黃色燈條向下垂直照亮按鈕內部，不繪製周圍外框光暈。
             val save = canvas.save()
             canvas.clipPath(Path().apply {
                 addRoundRect(rect, radius, radius, Path.Direction.CW)
@@ -1039,27 +1033,21 @@ class MainActivity : AppCompatActivity() {
             )
             canvas.drawRoundRect(rect, radius, radius, beamPaint)
             canvas.restoreToCount(save)
-
-            // 保留原本按鈕外圍的黃色光暈。
-            canvas.drawRoundRect(rect, radius, radius, glowPaint)
         }
 
         override fun setAlpha(alpha: Int) {
             fillPaint.alpha = alpha
             beamPaint.alpha = alpha
-            glowPaint.alpha = alpha
         }
 
         override fun setColorFilter(colorFilter: ColorFilter?) {
             fillPaint.colorFilter = colorFilter
             beamPaint.colorFilter = colorFilter
-            glowPaint.colorFilter = colorFilter
         }
 
         @Deprecated("Deprecated in Java")
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
-
     private fun bindBottomNavItem(
         container: LinearLayout,
         indicator: View,
