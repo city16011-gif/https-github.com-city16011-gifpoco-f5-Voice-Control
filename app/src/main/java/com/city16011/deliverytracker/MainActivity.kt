@@ -2623,11 +2623,33 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("${completedDate}#${dayOrders.size - index}｜${o.storeName}", 14f, true, "#E2E8F0"))
-                addView(labelText(
-                    if (expanded) "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n資費：${o.fare.toInt()}｜$paymentText\n本單補差額：${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}"
-                    else "資費 ${o.fare.toInt()}｜$paymentText｜補差額 ${o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) } ?: "未留存"}",
-                    12f, false, "#94A3B8"
-                ).apply { setPadding(0, dp(5), 0, 0) })
+                val diffAmountText = o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) }
+                val detailText = if (expanded) {
+                    "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n資費：${o.fare.toInt()}｜$paymentText\n本單補差額：${diffAmountText ?: "未留存"}"
+                } else {
+                    "資費 ${o.fare.toInt()}｜$paymentText｜補差額 ${diffAmountText ?: "未留存"}"
+                }
+                val detailView = labelText(detailText, 12f, false, "#94A3B8").apply {
+                    setPadding(0, dp(5), 0, 0)
+                    if (diffAmountText != null) {
+                        val valueStart = detailText.lastIndexOf(diffAmountText)
+                        if (valueStart >= 0) {
+                            val styledText = android.text.SpannableString(detailText)
+                            styledText.setSpan(object : android.text.style.CharacterStyle() {
+                                override fun updateDrawState(ds: android.text.TextPaint) {
+                                    ds.shader = android.graphics.LinearGradient(
+                                        0f, 0f, maxOf(ds.measureText(detailText), 1f), 0f,
+                                        DashboardTheme.bonusGradientColors,
+                                        null,
+                                        android.graphics.Shader.TileMode.CLAMP
+                                    )
+                                }
+                            }, valueStart, valueStart + diffAmountText.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            text = styledText
+                        }
+                    }
+                }
+                addView(detailView)
             }
             info.setOnClickListener {
                 expandedCompletedOrderId = if (expanded) "" else o.orderId
