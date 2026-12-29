@@ -8,6 +8,7 @@ import android.content.Intent
 import android.util.Log
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 object AutoBackupScheduler {
@@ -16,9 +17,15 @@ object AutoBackupScheduler {
     private const val KEY_INTERVAL_DAYS = "interval_days"
     private const val KEY_DUE_AT = "due_at_ms"
     private const val ACTION_AUTO_BACKUP = "com.city16011.deliverytracker.action.AUTO_BACKUP"
+    private const val ACTION_MONTHLY_SCREENSHOT_CLEANUP =
+        "com.city16011.deliverytracker.action.MONTHLY_SCREENSHOT_CLEANUP"
     private const val REQUEST_CODE = 73021
+    private const val CLEANUP_REQUEST_CODE = 73022
+    private const val CLEANUP_PREFS = "monthly_screenshot_cleanup"
+    private const val KEY_CLEANUP_DUE_AT = "due_at_ms"
     private const val DAY_MS = 24L * 60L * 60L * 1000L
     private val BIWEEKLY_ANCHOR = LocalDate.of(2026, 11, 9)
+    private val TAIPEI_ZONE = ZoneId.of("Asia/Taipei")
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
@@ -57,11 +64,87 @@ object AutoBackupScheduler {
 
     fun restoreAfterBoot(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_ENABLED, false)) return
-        val dueAt = prefs.getLong(KEY_DUE_AT, 0L).takeIf { it > 0L }
-            ?: nextDueAt(System.currentTimeMillis(), getIntervalDays(context))
-        prefs.edit().putLong(KEY_DUE_AT, dueAt).apply()
-        schedule(context, dueAt)
+        if (prefs.getBoolean(KEY_ENABLED, false)) {
+            val dueAt = prefs.getLong(KEY_DUE_AT, 0L).takeIf { it > 0L }
+                ?: nextDueAt(System.currentTimeMillis(), getIntervalDays(context))
+            prefs.edit().putLong(KEY_DUE_AT, dueAt).apply()
+            schedule(context, dueAt)
+        }
+        ensureMonthlyScreenshotCleanupScheduled(context)
+    }
+
+    fun ensureMonthlyScreenshotCleanupScheduled(context: Context) {
+        val prefs = context.getSharedPreferences(CLEANUP_PREFS, Context.MODE_PRIVATE)
+        val storedDueAt = prefs.getLong(KEY_CLEANUP_DUE_AT, 0L)
+        if (storedDueAt > 0L) {
+            scheduleCleanup(context, storedDueAt)
+            return
+        }
+        val firstDue = ZonedDateTime.of(2027, 2, 1, 4, 0, 0, 0, TAIPEI_ZONE)
+        val now = ZonedDateTime.now(TAIPEI_ZONE)
+        val due = if (now.isBefore(firstDue)) firstDue else nextMonthlyCleanup(now)
+        val dueAt = due.toInstant().toEpochMilli()
+        prefs.edit().putLong(KEY_CLEANUP_DUE_AT, dueAt).apply()
+        File(context.filesDir, "screenshots/delete_queue").mkdirs()
+        scheduleCleanup(context, dueAt)
+    }
+
+    fun runMonthlyScreenshotCleanup(context: Context) {
+        val prefs = context.getSharedPreferences(CLEANUP_PREFS, Context.MODE_PRIVATE)
+        val dueAt = prefs.getLong(KEY_CLEANUP_DUE_AT, 0L)
+        if (dueAt <= 0L) {
+            ensureMonthlyScreenshotCleanupScheduled(context)
+            return
+        }
+        val dueDate = java.time.Instant.ofEpochMilli(dueAt).atZone(TAIPEI_ZONE).toLocalDate()
+        val firstRunDate = LocalDate.of(2027, 2, 1)
+        val startDate = if (dueDate == firstRunDate) {
+            LocalDate.of(2026, 12, 22)
+        } else {
+            dueDate.minusMonths(1).withDayOfMonth(1)
+        }
+        val endDate = dueDate
+        val queueDir = File(context.filesDir, "screenshots/delete_queue")
+        queueDir.mkdirs()
+        queueDir.listFiles()?.forEach { file ->
+            if (file.isFile) {
+                val modifiedDate = java.time.Instant.ofEpochMilli(file.lastModified())
+                    .atZone(TAIPEI_ZONE).toLocalDate()
+                if (!modifiedDate.isBefore(startDate) && modifiedDate.isBefore(endDate)) {
+                    runCatching { file.delete() }
+                        .onFailure { Log.e("ScreenshotCleanup", "Unable to delete queued image: ${file.name}", it) }
+                }
+            }
+        }
+        val nextDueAt = nextMonthlyCleanup(
+            dueDate.plusDays(1).atStartOfDay(TAIPEI_ZONE)
+        ).toInstant().toEpochMilli()
+        prefs.edit().putLong(KEY_CLEANUP_DUE_AT, nextDueAt).apply()
+        scheduleCleanup(context, nextDueAt)
+    }
+
+    private fun nextMonthlyCleanup(from: ZonedDateTime): ZonedDateTime {
+        var candidate = from.withDayOfMonth(1).withHour(4).withMinute(0).withSecond(0).withNano(0)
+        if (!candidate.isAfter(from)) candidate = candidate.plusMonths(1)
+        return candidate
+    }
+
+    private fun scheduleCleanup(context: Context, triggerAtMs: Long) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, AutoBackupAlarmReceiver::class.java).apply {
+            action = ACTION_MONTHLY_SCREENSHOT_CLEANUP
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            CLEANUP_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAtMs.coerceAtLeast(System.currentTimeMillis() + 1000L),
+            pendingIntent
+        )
     }
 
     fun runScheduledBackup(context: Context) {
@@ -135,7 +218,11 @@ object AutoBackupScheduler {
 
 class AutoBackupAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        AutoBackupScheduler.runScheduledBackup(context.applicationContext)
+        when (intent?.action) {
+            "com.city16011.deliverytracker.action.MONTHLY_SCREENSHOT_CLEANUP" ->
+                AutoBackupScheduler.runMonthlyScreenshotCleanup(context.applicationContext)
+            else -> AutoBackupScheduler.runScheduledBackup(context.applicationContext)
+        }
     }
 }
 
