@@ -473,12 +473,23 @@ class OverlayService : Service() {
             }
 
             if (stacked) {
-                card.addView(TextView(this).apply {
+                val stackedHeader = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                stackedHeader.addView(TextView(this).apply {
                     text = "夾疊 · ${group.size}單"
                     setTextColor(Color.WHITE)
                     textSize = 13f
                     typeface = Typeface.DEFAULT_BOLD
                 })
+                stackedHeader.addView(TextView(this).apply {
+                    text = "  總額 $\${money(group.sumOf { it.fare })}"
+                    setTextColor(Color.rgb(251, 191, 36))
+                    textSize = 13f
+                    typeface = Typeface.DEFAULT_BOLD
+                })
+                card.addView(stackedHeader)
             }
 
             group.forEachIndexed { orderIndex, order ->
@@ -651,7 +662,7 @@ class OverlayService : Service() {
                         marginStart = -dp(12)
                     })
                     val cashInput = EditText(this).apply {
-                        var confirmedCashText = ""
+                        var confirmedCashText = if (order.cashCollected > 0.0) money(order.cashCollected) else ""
                         var editingCash = false
                         hint = ""
                         setTextColor(Color.WHITE)
