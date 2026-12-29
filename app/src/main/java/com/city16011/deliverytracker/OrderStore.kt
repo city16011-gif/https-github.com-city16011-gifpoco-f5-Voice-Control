@@ -531,9 +531,72 @@ class OrderStore(private val context: Context) {
         savePeriodsToDisk()
     }
 
+    /**
+     * 原始跑單截圖：2026/12/22 起集中待刪，首次於 2027/02/01 04:00 清理；
+     * 之後每月 1 日 04:00 清除上一個月以前的待刪原圖。
+     * 清理在 App 啟動及訂單結案時檢查；裁切圖與完成訂單圖片不在此資料夾。
+     */
+    private fun pruneQueuedOriginalScreenshots(nowMs: Long) {
+        val screenshotsDir = File(context.filesDir, "screenshots")
+        val deleteQueueDir = File(screenshotsDir, "delete_queue")
+        if (!deleteQueueDir.exists()) deleteQueueDir.mkdirs()
+
+        val initialStart = Calendar.getInstance(Locale.TAIWAN).apply {
+            set(2026, Calendar.DECEMBER, 22, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        // 將更新前已存在的 2026/12/22 起原始 OCR 圖搬入待刪區；保留檔案原始時間。
+        screenshotsDir.listFiles()?.forEach { file ->
+            val modifiedAt = file.lastModified()
+            if (file.isFile && file.name.startsWith("ocr_") && modifiedAt >= initialStart) {
+                val destination = File(deleteQueueDir, file.name)
+                if (!destination.exists()) {
+                    val moved = runCatching { file.renameTo(destination) }.getOrDefault(false)
+                    if (!moved) {
+                        runCatching {
+                            file.copyTo(destination, overwrite = false)
+                            destination.setLastModified(modifiedAt)
+                            file.delete()
+                        }
+                    }
+                }
+            }
+        }
+
+        val firstCleanup = Calendar.getInstance(Locale.TAIWAN).apply {
+            set(2027, Calendar.FEBRUARY, 1, 4, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        if (nowMs < firstCleanup) return
+
+        // 找出最近一次已到期的每月 1 日 04:00；若 App 當時未開啟，下一次啟動／結案時補做。
+        val cleanupBoundary = Calendar.getInstance(Locale.TAIWAN).apply {
+            timeInMillis = nowMs
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 4)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis > nowMs) add(Calendar.MONTH, -1)
+        }.timeInMillis
+
+        deleteQueueDir.listFiles()?.forEach { file ->
+            val modifiedAt = file.lastModified()
+            if (file.isFile && file.name.startsWith("ocr_") &&
+                modifiedAt > 0L && modifiedAt < cleanupBoundary
+            ) {
+                runCatching { file.delete() }
+            }
+        }
+    }
+
     /** 完成明細自動保留 3 個月（90 天），逾期連同磁碟截圖一併清理 */
     fun pruneOlderThanThreeMonths(nowMs: Long = System.currentTimeMillis()) {
-        // 30 天：只刪除 OCR 匯入時保存的未裁剪原圖；crop_ 裁切圖不在此階段刪除。
+        // 先整理待刪區；只處理原始 ocr_ 圖，不碰裁切圖及完成訂單專用圖片。
+        pruneQueuedOriginalScreenshots(nowMs)
+
+        // 更新前未納入待刪區、且早於 2026/12/22 的舊原圖，維持既有 30 天清理。
         val originalScreenshotCutoffMs = nowMs - 30L * 24L * 60L * 60L * 1000L
         val screenshotsDir = File(context.filesDir, "screenshots")
         screenshotsDir.listFiles()?.forEach { file ->
