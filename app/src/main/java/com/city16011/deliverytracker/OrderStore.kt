@@ -11,7 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 data class LawConfig(
-    val minHourlyWage: Double = 190.0,
+    val minHourlyWage: Double = 245.0,
     val basePerOrder: Double = 45.0,
     val stackedSecondOrderRate: Double = 0.7,
     val kmGreenThreshold: Double = 18.0
@@ -298,8 +298,8 @@ class OrderStore(private val context: Context) {
             .toLocalDate()
         val isYear116 = !effectiveDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
         return LawConfig(
-            minHourlyWage = if (isYear116) 205.0 else prefs.getFloat("min_hourly_wage", 190f).toDouble(),
-            basePerOrder = if (isYear116) 47.1 else prefs.getFloat("base_per_order", 45f).toDouble(),
+            minHourlyWage = if (isYear116) 256.25 else 245.0,
+            basePerOrder = if (isYear116) 48.0 else 45.0,
             stackedSecondOrderRate = prefs.getFloat("stacked_rate", 0.7f).toDouble(),
             kmGreenThreshold = prefs.getFloat("km_green_threshold", 18f).toDouble()
         )
