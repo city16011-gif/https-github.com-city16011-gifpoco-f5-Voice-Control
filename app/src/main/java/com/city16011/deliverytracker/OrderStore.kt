@@ -444,10 +444,36 @@ class OrderStore(private val context: Context) {
         val diff = DiffEngine.calcOrderLawDiff(target, getLawConfig(), nowMs, groupOrderCount)
         settledLawDiffTotal += diff
         addCumulativeTotalIncome(target.fare - target.cashCollected, nowMs)
-        // 送達後保留該單原有 OCR 圖片路徑，供完成頁縮圖使用。
-        orders[orderId] = target.copy(isCompleted = true, deliveredAtMs = nowMs, lawDiffAmount = diff)
+        // 送達時先把裁切小圖複製到獨立目錄，與 30 天清理的跑單原圖隔離。
+        val completedImagePath = copyCompletedOrderScreenshot(target, nowMs)
+        orders[orderId] = target.copy(
+            isCompleted = true,
+            deliveredAtMs = nowMs,
+            lawDiffAmount = diff,
+            screenshotPath = completedImagePath
+        )
         saveOrdersToDisk()
+        // 結案後順便執行到期清理；90 天內的完成資料與小圖不會被 30 天規則碰到。
+        pruneOlderThanThreeMonths(nowMs)
         onOrderRemoved?.invoke(orderId)
+    }
+
+    private fun copyCompletedOrderScreenshot(order: DeliveryOrder, deliveredAtMs: Long): String {
+        if (order.screenshotPath.isBlank()) return ""
+        val source = File(order.screenshotPath)
+        if (!source.isFile) return order.screenshotPath
+
+        val destinationDir = File(context.filesDir, "completed_order_images")
+        if (!destinationDir.exists() && !destinationDir.mkdirs()) return order.screenshotPath
+        val safeOrderId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val destination = File(destinationDir, "${safeOrderId}_${deliveredAtMs}.jpg")
+        return runCatching {
+            source.copyTo(destination, overwrite = true)
+            destination.absolutePath
+        }.getOrElse {
+            // 複製失敗時保留原裁切圖路徑，避免結案後圖片立即消失。
+            order.screenshotPath
+        }
     }
 
     private fun deleteOrderScreenshot(order: DeliveryOrder) {
@@ -505,9 +531,24 @@ class OrderStore(private val context: Context) {
 
     /** 完成明細自動保留 3 個月（90 天），逾期連同磁碟截圖一併清理 */
     fun pruneOlderThanThreeMonths(nowMs: Long = System.currentTimeMillis()) {
-        val cutoffMs = nowMs - 90L * 24 * 60 * 60 * 1000
+        // 30 天：只刪除 OCR 匯入時保存的未裁剪原圖；crop_ 裁切圖不在此階段刪除。
+        val originalScreenshotCutoffMs = nowMs - 30L * 24L * 60L * 60L * 1000L
+        val screenshotsDir = File(context.filesDir, "screenshots")
+        screenshotsDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name.startsWith("ocr_") &&
+                file.lastModified() in 1 until originalScreenshotCutoffMs
+            ) {
+                runCatching { file.delete() }
+            }
+        }
+
+        // 90 天：刪除完成訂單資料及其專用小圖。
+        val completedImageCutoffMs = nowMs - 90L * 24L * 60L * 60L * 1000L
         val expiredIds = orders.values
-            .filter { it.isCompleted && (it.deliveredAtMs.takeIf { t -> t > 0 } ?: it.createdAtMs) < cutoffMs }
+            .filter {
+                it.isCompleted &&
+                    (it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs) < completedImageCutoffMs
+            }
             .map { it.orderId }
         if (expiredIds.isEmpty()) return
         expiredIds.forEach { id ->
