@@ -535,8 +535,9 @@ class OrderStore(private val context: Context) {
         val originalScreenshotCutoffMs = nowMs - 30L * 24L * 60L * 60L * 1000L
         val screenshotsDir = File(context.filesDir, "screenshots")
         screenshotsDir.listFiles()?.forEach { file ->
+            val modifiedAtMs = file.lastModified()
             if (file.isFile && file.name.startsWith("ocr_") &&
-                file.lastModified() in 1 until originalScreenshotCutoffMs
+                modifiedAtMs > 0L && modifiedAtMs < originalScreenshotCutoffMs
             ) {
                 runCatching { file.delete() }
             }
