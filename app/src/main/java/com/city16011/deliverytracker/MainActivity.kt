@@ -404,6 +404,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = OrderStore(applicationContext)
+        AutoBackupScheduler.ensureMonthlyScreenshotCleanupScheduled(applicationContext)
         knownActiveOrderIds.addAll(store.getActiveOrders().map { it.orderId })
         loadCardDisplayOverrides()
         backupManager = BackupManager(applicationContext)
