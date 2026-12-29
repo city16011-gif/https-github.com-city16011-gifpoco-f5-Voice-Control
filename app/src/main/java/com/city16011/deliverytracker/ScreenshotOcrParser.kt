@@ -21,7 +21,7 @@ data class OcrParseResult(
 
 object ScreenshotOcrParser {
 
-    private const val MAX_SIDE = 960
+    private const val MAX_SIDE = 1080
     private const val CROP_TOP_RATIO = 0.43f
     private const val CROP_BOTTOM_RATIO = 0.90f
     private val mainHandler = Handler(Looper.getMainLooper())
