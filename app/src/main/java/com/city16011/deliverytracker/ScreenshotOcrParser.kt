@@ -205,6 +205,8 @@ object ScreenshotOcrParser {
             return
         }
 
+        // 依 1→3→2 流程：先無條件預備增強圖，再執行第一輪正常 OCR。
+        val cashEnhanced = createCashContrastBitmap(target!!)
         val image = InputImage.fromBitmap(target!!, 0)
         recognizer.process(image)
             .addOnSuccessListener { visionText ->
@@ -218,6 +220,13 @@ object ScreenshotOcrParser {
                 val previewHasFareAndDistance = previewFare != null && previewFare > 0.0 &&
                     Regex("""[（(]?\s*\+?\s*\d(?:\.\d)?\s*(?:km|公里)""", RegexOption.IGNORE_CASE)
                         .containsMatchIn(previewCardText)
+                val previewHasMinutes = Regex(
+                    """(?:\+\s*)?\d{1,2}(?:\.\d+)?\s*(?:分鐘|min(?:ute)?s?)""",
+                    RegexOption.IGNORE_CASE
+                ).containsMatchIn(previewCardText)
+                // 第一輪只有在訂單類型、金額、公里、分鐘都已辨識時，才可直接正式建單。
+                val firstRoundReady = previewBadgeStacked != null &&
+                    previewHasFareAndDistance && previewHasMinutes
                 if ((previewBadgeStacked != null && previewHasFareAndDistance) || previewFallback) {
                     val previewStackedData = if (raw.contains("+") || raw.contains("＋")) {
                         extractStackedAddOnData(visionText, null)
@@ -235,7 +244,6 @@ object ScreenshotOcrParser {
                         mainHandler.post { onOrderDetected?.invoke(previewOrder) }
                     }
                 }
-                val cashEnhanced = createCashContrastBitmap(target!!)
                 releaseBitmaps(cropped!!, target!!)
 
                 fun finishWithCashText(
@@ -310,9 +318,14 @@ object ScreenshotOcrParser {
                     }
                 }
 
-                if (cashEnhanced == null) {
+                if (firstRoundReady) {
+                    // 第一輪必要資料完整：直接用第一輪文字正式建單，不執行第二輪 OCR。
+                    cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
+                    finishWithCashText(raw, null)
+                } else if (cashEnhanced == null) {
                     finishWithCashText("", null)
                 } else {
+                    // 第一輪必要資料不足，才使用預先建立的增強圖執行第二輪 OCR。
                     recognizer.process(InputImage.fromBitmap(cashEnhanced, 0))
                         .addOnSuccessListener { enhancedText ->
                             val extra = enhancedText.text.orEmpty()
