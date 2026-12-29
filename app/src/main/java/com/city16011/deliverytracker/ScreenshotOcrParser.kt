@@ -687,7 +687,8 @@ object ScreenshotOcrParser {
     }
 
     private fun copyUriToInternalScreenshots(context: Context, uri: Uri): File? {
-        val dir = File(context.filesDir, "screenshots").apply { mkdirs() }
+        // 原始 OCR 截圖統一放入待刪區；裁切圖仍留在 screenshots/，供進行中訂單及結案流程使用。
+        val dir = File(context.filesDir, "screenshots/delete_queue").apply { mkdirs() }
         val outFile = File(dir, "ocr_${System.currentTimeMillis()}.jpg")
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
