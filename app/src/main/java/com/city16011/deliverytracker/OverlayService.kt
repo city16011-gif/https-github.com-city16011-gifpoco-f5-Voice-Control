@@ -484,7 +484,7 @@ class OverlayService : Service() {
                     typeface = Typeface.DEFAULT_BOLD
                 })
                 stackedHeader.addView(TextView(this).apply {
-                    text = "  總額 \${money(group.sumOf { it.fare })}"
+                    text = "  總額 $" + money(group.sumOf { it.fare })
                     setTextColor(Color.rgb(251, 191, 36))
                     textSize = 13f
                     typeface = Typeface.DEFAULT_BOLD
