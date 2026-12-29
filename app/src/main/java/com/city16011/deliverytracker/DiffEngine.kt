@@ -1,5 +1,8 @@
 package com.city16011.deliverytracker
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -22,20 +25,13 @@ object DiffEngine {
         return !serviceDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
     }
 
-    /** 116 年依 205 元最低時薪 × 1.25 換算每分鐘；夾疊倍率沿用既有級距比例。 */
-    private fun perMinuteRate(orderCount: Int, isYear116: Boolean): Double {
-        val legacyRate = when (orderCount) {
-            1 -> 4.08
-            2 -> 5.30
-            3 -> 6.90
-            4 -> 7.75
-            5 -> 8.58
-            else -> 9.39
-        }
-        if (!isYear116) return legacyRate
-        val stackedMultiplier = legacyRate / 4.08
-        return (205.0 * 1.25 / 60.0) * stackedMultiplier
-    }
+    /** 依接單時間套用年度時薪保障倍率；不再使用 1～6 單級距或疊單倍率。 */
+    private fun hourlyGuaranteeRate(isYear116: Boolean): Double =
+        if (isYear116) 256.25 else 245.0
+
+    /** 公告範例採四捨五入至小數第一位（HALF_UP）。 */
+    private fun roundGuaranteeAmount(amount: Double): Double =
+        BigDecimal.valueOf(amount).setScale(1, RoundingMode.HALF_UP).toDouble()
 
     /** 每公里單價 */
     fun calcRatePerKm(order: DeliveryOrder): Double =
@@ -59,7 +55,7 @@ object DiffEngine {
         return (endMs - startMs).coerceAtLeast(0L)
     }
 
-    /** 單筆專法差額：依夾疊筆數選法定分鐘單價，但每筆各自計時、各自扣基本報酬。 */
+    /** 單筆專法差額：每趟依自己的接單時間與服務分鐘數獨立計算。 */
     fun calcOrderLawDiff(
         order: DeliveryOrder,
         config: LawConfig,
@@ -67,35 +63,29 @@ object DiffEngine {
         groupOrderCount: Int = if (order.isStacked) 2 else 1
     ): Double {
         val serviceMinutes = calcOrderServiceDurationMs(order, nowMs) / 60_000.0
-        val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
         val isYear116 = isYear116Order(order)
-        val perMinuteRate = perMinuteRate(orderCount, isYear116)
-        val minimumPerOrder = if (isYear116) 47.1 else 45.0
-        val legalMinimum = max(minimumPerOrder, perMinuteRate * serviceMinutes)
-        // 每筆訂單若 OCR 有辨識到「基本報酬加成」金額，先從該筆訂單總額扣除。
-        val baseFare = if (order.bonusAmount != null) {
-            (order.fare - order.bonusAmount).coerceAtLeast(0.0)
-        } else {
-            order.fare.coerceAtLeast(0.0)
-        }
-        return max(0.0, legalMinimum - baseFare)
+        val hourlyRate = hourlyGuaranteeRate(isYear116)
+        val minimumPerOrder = if (isYear116) 48.0 else 45.0
+        val hourlyGuarantee = roundGuaranteeAmount(serviceMinutes / 60.0 * hourlyRate)
+        val legalMinimum = max(minimumPerOrder, hourlyGuarantee)
+        val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
+        val basePay = max(0.0, order.fare - bonusAmount)
+        return max(0.0, legalMinimum - basePay)
     }
 
-    /** 依現有專法公式，計算基本報酬（扣加成後）達到差額門檻所需的總服務秒數。 */
+    /** 依同一年度倍率估算達到法定基本報酬門檻所需的服務秒數。 */
     fun calcOrderLawDiffThresholdSeconds(
         order: DeliveryOrder,
         groupOrderCount: Int = if (order.isStacked) 2 else 1
     ): Long {
-        val orderCount = max(groupOrderCount, if (order.isStacked) 2 else 1).coerceIn(1, 6)
         val isYear116 = isYear116Order(order)
-        val perMinuteRate = perMinuteRate(orderCount, isYear116)
-        val minimumPerOrder = if (isYear116) 47.1 else 45.0
-        val baseFare = if (order.bonusAmount != null) {
-            (order.fare - order.bonusAmount).coerceAtLeast(0.0)
-        } else {
-            order.fare.coerceAtLeast(0.0)
-        }
-        return (max(minimumPerOrder, baseFare) / perMinuteRate * 60.0).toLong().coerceAtLeast(0L)
+        val hourlyRate = hourlyGuaranteeRate(isYear116)
+        val minimumPerOrder = if (isYear116) 48.0 else 45.0
+        val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
+        val basePay = max(0.0, order.fare - bonusAmount)
+        val targetGuarantee = max(minimumPerOrder, basePay)
+        val seconds = (targetGuarantee - 0.05).coerceAtLeast(0.0) / hourlyRate * 3600.0
+        return ceil(seconds).toLong().coerceAtLeast(0L)
     }
 
     /** 總累計專法差額 = settledLawDiffTotal + sum(activeLawDiffMap)，送達不歸零 */
