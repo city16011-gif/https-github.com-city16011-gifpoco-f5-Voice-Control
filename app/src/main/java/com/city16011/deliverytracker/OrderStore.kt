@@ -469,6 +469,8 @@ class OrderStore(private val context: Context) {
         val destination = File(destinationDir, "${safeOrderId}_${deliveredAtMs}.jpg")
         return runCatching {
             source.copyTo(destination, overwrite = true)
+            // 完成頁改讀獨立副本，原 screenshots/ 裁切檔不再需要。
+            runCatching { source.delete() }
             destination.absolutePath
         }.getOrElse {
             // 複製失敗時保留原裁切圖路徑，避免結案後圖片立即消失。
