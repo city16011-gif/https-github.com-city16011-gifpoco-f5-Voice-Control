@@ -2623,11 +2623,21 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(labelText("${completedDate}#${dayOrders.size - index}｜${o.storeName}", 14f, true, "#E2E8F0"))
-                val diffAmountText = o.lawDiffAmount?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) }
+                val diffAmountText = o.lawDiffAmount?.takeIf { it > 0.0 }?.let { "$" + String.format(Locale.TAIWAN, "%.2f", it) }
+                val diffDetailText = when {
+                    o.lawDiffAmount == 0.0 -> null
+                    diffAmountText != null -> "本單補差額：$diffAmountText"
+                    else -> "本單補差額：未留存"
+                }
                 val detailText = if (expanded) {
-                    "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}\n資費：${o.fare.toInt()}｜$paymentText\n本單補差額：${diffAmountText ?: "未留存"}"
+                    listOfNotNull(
+                        "接單時間：${o.createdAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}",
+                        "完成時間：${o.deliveredAtMs.takeIf { it > 0L }?.let { SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(it)) } ?: "未記錄"}",
+                        "資費：${o.fare.toInt()}｜$paymentText",
+                        diffDetailText
+                    ).joinToString("\n")
                 } else {
-                    "資費 ${o.fare.toInt()}｜$paymentText｜補差額 ${diffAmountText ?: "未留存"}"
+                    "資費 ${o.fare.toInt()}｜$paymentText" + (diffDetailText?.let { "｜補差額 ${diffAmountText ?: "未留存"}" } ?: "")
                 }
                 val detailView = labelText(detailText, 12f, false, "#94A3B8").apply {
                     setPadding(0, dp(5), 0, 0)
