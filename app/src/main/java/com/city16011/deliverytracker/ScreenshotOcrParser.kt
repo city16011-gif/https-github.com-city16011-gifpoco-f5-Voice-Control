@@ -339,6 +339,7 @@ object ScreenshotOcrParser {
                 }
             }
             .addOnFailureListener { err ->
+                cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
                 releaseBitmaps(cropped!!, target!!)
                 croppedFile?.let { runCatching { it.delete() } }
                 postResult(mainHandler, onComplete, Result.failure(err))
