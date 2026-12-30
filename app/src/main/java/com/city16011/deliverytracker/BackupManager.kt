@@ -212,13 +212,7 @@ class BackupManager(private val context: Context) {
             ?.let { runCatching { WeeklyStatsSnapshot.fromJson(it) }.getOrNull() }
         store.restoreLastWeekStatsSnapshot(lastWeekSnapshot)
         // 舊版備份沒有總收入欄位時保留目前值；新版備份則完整還原金額與週期邊界。
-        if (root.has("cumulativeTotalIncome") && root.has("cumulativeTotalIncomeWeekBoundary")) {
-            val totalIncome = root.optDouble("cumulativeTotalIncome", 0.0)
-            val incomeWeekBoundary = root.optLong("cumulativeTotalIncomeWeekBoundary", 0L)
-            if (incomeWeekBoundary > 0L) {
-                store.restoreCumulativeTotalIncomeBackupState(totalIncome, incomeWeekBoundary)
-            }
-        }
+        restoreCumulativeTotalIncomeIfPresent(root, store)
         // 還原時沿用懸浮球原本的當日累計方式：總結算差額扣除當日已完成訂單差額，
         // 作為當日基準，讓懸浮球顯示當日已累積值並繼續加總進行中訂單。
         val uberDate = QuarterCalendar.shiftDate(System.currentTimeMillis())
@@ -248,6 +242,24 @@ class BackupManager(private val context: Context) {
             .apply()
         extractDir.deleteRecursively()
         restoredOrders.size
+    }
+
+    /** 還原備份中的總收入；缺少欄位或週期邊界無效時完全不寫入手機現值。 */
+    private fun restoreCumulativeTotalIncomeIfPresent(root: JSONObject, store: OrderStore) {
+        if (!root.has("cumulativeTotalIncome") || !root.has("cumulativeTotalIncomeWeekBoundary")) return
+        val totalIncome = root.optDouble("cumulativeTotalIncome", 0.0)
+        val incomeWeekBoundary = root.optLong("cumulativeTotalIncomeWeekBoundary", 0L)
+        if (incomeWeekBoundary > 0L) {
+            store.restoreCumulativeTotalIncomeBackupState(totalIncome, incomeWeekBoundary)
+        }
+    }
+
+    /** 測試舊格式備份缺少總收入欄位時，還原流程是否保留手機目前的手動總收入。 */
+    fun testMissingIncomeRestorePreservesCurrent(store: OrderStore): Boolean {
+        val before = store.getCumulativeTotalIncomeBackupState()
+        restoreCumulativeTotalIncomeIfPresent(JSONObject(), store)
+        val after = store.getCumulativeTotalIncomeBackupState()
+        return before == after
     }
 
     /** 將兩份備份合併成一份 ZIP；第二份視為較新的備份。 */
