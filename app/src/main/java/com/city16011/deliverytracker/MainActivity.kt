@@ -280,16 +280,17 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) {
                 val permissionFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                runCatching {
+                val permissionError = runCatching {
                     contentResolver.takePersistableUriPermission(uri, permissionFlags)
-                }.onFailure { error ->
-                    Toast.makeText(this, "無法保存 Google Drive 資料夾授權：${error.message}", Toast.LENGTH_LONG).show()
-                    return@registerForActivityResult
+                }.exceptionOrNull()
+                if (permissionError != null) {
+                    Toast.makeText(this, "無法保存 Google Drive 資料夾授權：${permissionError.message}", Toast.LENGTH_LONG).show()
+                } else {
+                    CloudArchiveManager.saveFolderUri(this, uri)
+                    Toast.makeText(this, "已設定雲端歷史訂單資料夾", Toast.LENGTH_LONG).show()
+                    renderCurrentTab()
+                    startExpiredCloudArchiveIfNeeded()
                 }
-                CloudArchiveManager.saveFolderUri(this, uri)
-                Toast.makeText(this, "已設定雲端歷史訂單資料夾", Toast.LENGTH_LONG).show()
-                renderCurrentTab()
-                startExpiredCloudArchiveIfNeeded()
             }
         }
 
