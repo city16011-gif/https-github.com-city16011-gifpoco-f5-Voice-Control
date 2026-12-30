@@ -130,7 +130,7 @@ class OrderStore(private val context: Context) {
     }
 
     private fun weeklyTotalIncomeBoundary(nowMs: Long): Long {
-        val calendar = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val calendar = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = nowMs
             set(Calendar.HOUR_OF_DAY, 4)
             set(Calendar.MINUTE, 0)
