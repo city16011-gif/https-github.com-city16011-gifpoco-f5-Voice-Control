@@ -2909,7 +2909,7 @@ class MainActivity : AppCompatActivity() {
             var incomeRestorePreserved = false
             var testError = ""
             try {
-                val testQuarterDate = java.time.LocalDate.of(2000, 1, 1)
+                val testQuarterDate = java.time.LocalDate.of(2026, 7, 1)
                 val testQuarter = QuarterCalendar.forDate(testQuarterDate)
                 val testTimestamp = testQuarterDate.plusDays(14).atTime(12, 0)
                     .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
