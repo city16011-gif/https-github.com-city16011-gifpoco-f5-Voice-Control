@@ -108,17 +108,18 @@ object CloudArchiveManager {
 
             if (annualHtml != null) {
                 val annualName = "外送助手_年度報表_${quarter.year}.html"
-                annualRemoteUri = DocumentsContract.createDocument(
+                val createdAnnualUri = DocumentsContract.createDocument(
                     context.contentResolver,
                     parentDocumentUri,
                     "text/html",
                     annualName
                 ) ?: throw IllegalStateException("Google Drive 無法建立年度報表")
+                annualRemoteUri = createdAnnualUri
                 val annualBytes = annualHtml.toByteArray(Charsets.UTF_8)
-                context.contentResolver.openOutputStream(annualRemoteUri, "w")?.use { it.write(annualBytes) }
+                context.contentResolver.openOutputStream(createdAnnualUri, "w")?.use { it.write(annualBytes) }
                     ?: throw IllegalStateException("無法寫入年度報表")
                 val annualDigest = sha256(annualBytes.inputStream())
-                val annualRemoteDigest = context.contentResolver.openInputStream(annualRemoteUri)?.use { sha256(it) }
+                val annualRemoteDigest = context.contentResolver.openInputStream(createdAnnualUri)?.use { sha256(it) }
                     ?: throw IllegalStateException("無法重新讀取年度報表")
                 if (!annualDigest.contentEquals(annualRemoteDigest)) {
                     throw IllegalStateException("年度報表驗證不一致，手機資料保留不刪除")
