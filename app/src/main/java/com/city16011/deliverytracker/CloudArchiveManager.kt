@@ -75,6 +75,46 @@ object CloudArchiveManager {
         "Google Drive 測試成功：ping_test.txt 已上傳並讀回驗證"
     }
 
+    /** 上傳完整手動備份 ZIP；只新增雲端副本，不修改或刪除本機備份。 */
+    fun uploadManualBackup(
+        context: Context,
+        folderTreeUri: Uri,
+        backupZip: File
+    ): Result<String> = runCatching {
+        require(backupZip.isFile) { "找不到本機手動備份 ZIP" }
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(folderTreeUri)
+        val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
+            folderTreeUri,
+            treeDocumentId
+        )
+        var remoteUri: Uri? = null
+        try {
+            val createdUri = DocumentsContract.createDocument(
+                context.contentResolver,
+                parentDocumentUri,
+                "application/zip",
+                backupZip.name
+            ) ?: throw IllegalStateException("Google Drive 無法建立手動備份檔")
+            remoteUri = createdUri
+
+            val localDigest = sha256(backupZip.inputStream())
+            context.contentResolver.openOutputStream(createdUri, "w")?.use { output ->
+                backupZip.inputStream().use { input -> input.copyTo(output) }
+                output.flush()
+            } ?: throw IllegalStateException("無法寫入 Google Drive 手動備份檔")
+
+            val remoteDigest = context.contentResolver.openInputStream(createdUri)?.use { sha256(it) }
+                ?: throw IllegalStateException("無法重新讀取雲端備份，手機原始備份仍保留")
+            check(localDigest.contentEquals(remoteDigest)) {
+                "雲端備份驗證不一致，手機原始備份仍保留"
+            }
+            backupZip.name
+        } catch (error: Exception) {
+            remoteUri?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
+            throw error
+        }
+    }
+
     fun uploadExpiredOrders(
         context: Context,
         folderTreeUri: Uri,
