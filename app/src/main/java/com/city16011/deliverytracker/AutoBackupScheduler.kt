@@ -115,8 +115,7 @@ object AutoBackupScheduler {
         queueDir.mkdirs()
         queueDir.listFiles()?.forEach { file ->
             if (file.isFile) {
-                val modifiedDate = java.time.Instant.ofEpochMilli(file.lastModified())
-                    .atZone(TAIPEI_ZONE).toLocalDate()
+                val modifiedDate = QuarterCalendar.shiftDate(file.lastModified())
                 if (!modifiedDate.isBefore(startDate) && modifiedDate.isBefore(endDate)) {
                     runCatching { file.delete() }
                         .onFailure { Log.e("ScreenshotCleanup", "Unable to delete queued image: ${file.name}", it) }
