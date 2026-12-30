@@ -80,7 +80,7 @@ object AutoBackupScheduler {
     }
 
     fun ensureMonthlyScreenshotCleanupScheduled(context: Context) {
-        scheduleDailyCloudArchive(context)
+        scheduleQuarterlyCloudArchive(context)
         val prefs = context.getSharedPreferences(CLEANUP_PREFS, Context.MODE_PRIVATE)
         val storedDueAt = prefs.getLong(KEY_CLEANUP_DUE_AT, 0L)
         if (storedDueAt > 0L) {
@@ -136,14 +136,8 @@ object AutoBackupScheduler {
         return candidate
     }
 
-    fun scheduleDailyCloudArchive(context: Context) {
-        val triggerAt = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.HOUR_OF_DAY, 4)
-            set(java.util.Calendar.MINUTE, 15)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
-        }.timeInMillis
+    fun scheduleQuarterlyCloudArchive(context: Context) {
+        val triggerAt = nextQuarterBoundary(ZonedDateTime.now(TAIPEI_ZONE)).toInstant().toEpochMilli()
         val intent = Intent(context, AutoBackupAlarmReceiver::class.java).apply {
             action = ACTION_CLOUD_ARCHIVE
         }
@@ -157,6 +151,13 @@ object AutoBackupScheduler {
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
     }
 
+    private fun nextQuarterBoundary(from: ZonedDateTime): ZonedDateTime {
+        val quarterStartMonth = ((from.monthValue - 1) / 3) * 3 + 1
+        val thisQuarterStart = from.withMonth(quarterStartMonth)
+            .withDayOfMonth(1).toLocalDate().atStartOfDay(TAIPEI_ZONE)
+        return thisQuarterStart.plusMonths(3)
+    }
+
     fun runScheduledCloudArchive(context: Context, pendingResult: BroadcastReceiver.PendingResult) {
         val appContext = context.applicationContext
         try {
@@ -164,12 +165,12 @@ object AutoBackupScheduler {
             val store = OrderStore(appContext)
             val expiredOrders = store.getExpiredCompletedOrders()
             if (folderUri == null || expiredOrders.isEmpty()) {
-                scheduleDailyCloudArchive(appContext)
+                scheduleQuarterlyCloudArchive(appContext)
                 pendingResult.finish()
                 return
             }
             if (!CloudArchiveManager.tryBeginArchive(appContext)) {
-                scheduleDailyCloudArchive(appContext)
+                scheduleQuarterlyCloudArchive(appContext)
                 pendingResult.finish()
                 return
             }
@@ -184,14 +185,14 @@ object AutoBackupScheduler {
                     }.onFailure { error ->
                         Log.e("CloudArchive", "Cloud archive failed; local orders retained", error)
                     }
-                    scheduleDailyCloudArchive(appContext)
+                    scheduleQuarterlyCloudArchive(appContext)
                     pendingResult.finish()
                 }
             }.start()
         } catch (error: Exception) {
             CloudArchiveManager.finishArchive(appContext)
             Log.e("CloudArchive", "Unable to start cloud archive", error)
-            scheduleDailyCloudArchive(appContext)
+            scheduleQuarterlyCloudArchive(appContext)
             pendingResult.finish()
         }
     }
