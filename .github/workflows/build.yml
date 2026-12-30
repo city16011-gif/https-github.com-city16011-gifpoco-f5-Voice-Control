@@ -44,7 +44,22 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --print-certs "$APK"
+          EXPECTED_SHA1="82:58:EC:15:C4:24:17:6C:5F:19:B8:65:F6:0E:8E:7F:A8:E0:FD:E3"
+          CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\\n' "$CERT_OUTPUT"
+          ACTUAL_SHA1="$(printf '%s\\n' "$CERT_OUTPUT" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_SHA1="$(printf '%s' "$EXPECTED_SHA1" | tr '[:lower:]' '[:upper:]')"
+          if [ -z "$ACTUAL_SHA1" ]; then
+            echo "::error::Could not read APK certificate SHA-1"
+            exit 1
+          fi
+          echo "APK actual SHA-1: $ACTUAL_SHA1"
+          echo "Expected SHA-1:    $EXPECTED_SHA1"
+          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::APK signing SHA-1 does not match the fixed certificate"
+            exit 1
+          fi
+          echo "APK signing SHA-1 matches the fixed certificate."
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
