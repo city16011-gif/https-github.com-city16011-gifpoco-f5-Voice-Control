@@ -2947,27 +2947,6 @@ class MainActivity : AppCompatActivity() {
                 topMargin = dp(4)
             }
         })
-        box.addView(actionButton("測試 Google Drive 上傳") {
-            val folderUri = CloudArchiveManager.getSavedFolderUri(this)
-            if (folderUri == null) {
-                Toast.makeText(this, "請先選擇 Google Drive 資料夾", Toast.LENGTH_LONG).show()
-            } else {
-                Thread {
-                    val result = CloudArchiveManager.uploadConnectionPing(this, folderUri)
-                    runOnUiThread {
-                        result.onSuccess { message ->
-                            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-                        }.onFailure { error ->
-                            Toast.makeText(this, "Google Drive 測試失敗：${error.message}", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }.start()
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
-                topMargin = dp(4)
-            }
-        })
 
         val selectedBackupDays = AutoBackupScheduler.getIntervalDays(this)
         val autoBackupOptions = RadioGroup(this).apply {
