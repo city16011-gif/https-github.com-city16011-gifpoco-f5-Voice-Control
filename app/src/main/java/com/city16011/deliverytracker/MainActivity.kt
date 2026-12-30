@@ -2766,6 +2766,18 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        box.addView(actionButton("測試上傳") {
+            runQuarterArchiveSafetyTest()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
+                topMargin = dp(4)
+            }
+        })
+        box.addView(labelText(
+            "只使用 TEST 假資料上傳，不讀取或刪除正式訂單；會測試正常成功、模擬 SHA-256 不一致，以及舊備份還原時保留手動總收入。",
+            12f, false, "#94A3B8"
+        ))
+
         val selectedBackupDays = AutoBackupScheduler.getIntervalDays(this)
         val autoBackupOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -2871,6 +2883,115 @@ class MainActivity : AppCompatActivity() {
         box.addView(labelText("先選較舊的備份（例如昨天），再選較新的備份（例如今天）；合併後只還原一次。", 12f, false, "#94A3B8"))
 
         return box
+    }
+
+    /** 以隔離的 TEST 假資料測試雲端成功／SHA-256 失敗刪除門檻，絕不觸碰正式訂單。 */
+    private fun runQuarterArchiveSafetyTest() {
+        val folderUri = CloudArchiveManager.getSavedFolderUri(this)
+        if (folderUri == null) {
+            Toast.makeText(this, "請先設定 Google Drive 歷史訂單資料夾", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (cloudArchiveInProgress) {
+            Toast.makeText(this, "目前已有季度上傳作業，請稍後再測試", Toast.LENGTH_SHORT).show()
+            return
+        }
+        cloudArchiveInProgress = true
+        Toast.makeText(this, "開始測試：只會上傳 TEST 假資料", Toast.LENGTH_SHORT).show()
+
+        Thread {
+            val testDir = File(cacheDir, "quarter_archive_test_${System.currentTimeMillis()}").apply { mkdirs() }
+            var normalUploadOk = false
+            var normalTestFileDeleted = false
+            var shaMismatchDetected = false
+            var shaFailureKeptTestFile = false
+            var incomeRestorePreserved = false
+            var testError = ""
+            try {
+                val testQuarterDate = java.time.LocalDate.of(2000, 1, 1)
+                val testQuarter = QuarterCalendar.forDate(testQuarterDate)
+                val testTimestamp = testQuarterDate.plusDays(14).atTime(12, 0)
+                    .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
+
+                val normalFile = File(testDir, "TEST_UPLOAD_NORMAL.jpg").apply {
+                    writeText("TEST ONLY - successful upload deletion gate")
+                }
+                val normalOrder = DeliveryOrder(
+                    orderId = "TEST_UPLOAD_NORMAL_${System.currentTimeMillis()}",
+                    groupId = "TEST_UPLOAD_NORMAL",
+                    isStacked = false,
+                    storeName = "測試資料（非正式訂單）",
+                    fare = 123.0,
+                    distanceKm = 1.0,
+                    screenshotPath = normalFile.absolutePath,
+                    createdAtMs = testTimestamp,
+                    deliveredAtMs = testTimestamp,
+                    isCompleted = true
+                )
+                val normalResult = CloudArchiveManager.uploadQuarterOrders(
+                    applicationContext, folderUri, testQuarter, listOf(normalOrder), testMode = true
+                )
+                if (normalResult.isSuccess) {
+                    normalUploadOk = true
+                    normalTestFileDeleted = normalFile.delete() || !normalFile.exists()
+                }
+
+                val shaFile = File(testDir, "TEST_UPLOAD_SHA_FAIL.jpg").apply {
+                    writeText("TEST ONLY - forced SHA-256 mismatch must retain this file")
+                }
+                val shaOrder = DeliveryOrder(
+                    orderId = "TEST_UPLOAD_SHA_FAIL_${System.currentTimeMillis()}",
+                    groupId = "TEST_UPLOAD_SHA_FAIL",
+                    isStacked = false,
+                    storeName = "測試資料（SHA 失敗模擬）",
+                    fare = 456.0,
+                    distanceKm = 2.0,
+                    screenshotPath = shaFile.absolutePath,
+                    createdAtMs = testTimestamp,
+                    deliveredAtMs = testTimestamp,
+                    isCompleted = true
+                )
+                val shaResult = CloudArchiveManager.uploadQuarterOrders(
+                    applicationContext,
+                    folderUri,
+                    testQuarter,
+                    listOf(shaOrder),
+                    testMode = true,
+                    forceSha256MismatchForTest = true
+                )
+                val shaError = shaResult.exceptionOrNull()?.message.orEmpty()
+                shaMismatchDetected = shaError.contains("雲端檔案驗證不一致")
+                shaFailureKeptTestFile = shaMismatchDetected && shaFile.exists()
+
+                incomeRestorePreserved = backupManager.testMissingIncomeRestorePreservesCurrent(store)
+                if (!normalUploadOk) testError = normalResult.exceptionOrNull()?.message.orEmpty()
+                if (!shaMismatchDetected && testError.isBlank()) {
+                    testError = shaError.ifBlank { "未觸發預期的 SHA-256 失敗結果" }
+                }
+            } catch (error: Exception) {
+                testError = error.message ?: error.javaClass.simpleName
+            } finally {
+                testDir.deleteRecursively()
+                runOnUiThread {
+                    cloudArchiveInProgress = false
+                    if (!isFinishing && !isDestroyed) {
+                        val report = buildString {
+                            appendLine("正常上傳：${if (normalUploadOk) "成功" else "失敗"}")
+                            appendLine("成功後刪除測試暫存檔：${if (normalTestFileDeleted) "通過" else "未通過／未執行"}")
+                            appendLine("SHA-256 不一致攔截：${if (shaMismatchDetected) "已觸發" else "未觸發"}")
+                            appendLine("SHA 失敗時測試檔仍存在：${if (shaFailureKeptTestFile) "通過" else "未通過"}")
+                            append("還原保留手動總收入：${if (incomeRestorePreserved) "通過" else "未通過"}")
+                            if (testError.isNotBlank()) appendLine("\n其他訊息：$testError")
+                        }
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("季度上傳安全測試結果")
+                            .setMessage(report)
+                            .setPositiveButton("確定", null)
+                            .show()
+                    }
+                }
+            }
+        }.start()
     }
 
     /**
