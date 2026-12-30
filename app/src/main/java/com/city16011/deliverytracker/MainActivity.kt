@@ -26,6 +26,7 @@ import android.os.SystemClock
 import android.os.Bundle
 import android.provider.Settings
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.content.ContentUris
 import android.text.InputType
 import android.view.Gravity
@@ -125,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var expandedCompletedOrderId: String = ""
     private var lastBackupNoticePath: String = ""
     private var pendingMergeFirstZip: File? = null
+    private var cloudArchiveInProgress: Boolean = false
     private var ocrStatusText: String = "等待截圖或手動輸入"
     private var isYouliMode = false
     private val knownActiveOrderIds = mutableSetOf<String>()
@@ -265,6 +267,24 @@ class MainActivity : AppCompatActivity() {
                     secondZip?.delete()
                     pendingMergeFirstZip = null
                 }
+            }
+        }
+
+    private val cloudArchiveFolderPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+            if (uri != null) {
+                val permissionFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                runCatching {
+                    contentResolver.takePersistableUriPermission(uri, permissionFlags)
+                }.onFailure { error ->
+                    Toast.makeText(this, "無法保存 Google Drive 資料夾授權：${error.message}", Toast.LENGTH_LONG).show()
+                    return@registerForActivityResult
+                }
+                CloudArchiveManager.saveFolderUri(this, uri)
+                Toast.makeText(this, "已設定雲端歷史訂單資料夾", Toast.LENGTH_LONG).show()
+                renderCurrentTab()
+                startExpiredCloudArchiveIfNeeded()
             }
         }
 
@@ -460,6 +480,7 @@ class MainActivity : AppCompatActivity() {
         homeModeHandler.removeCallbacks(homeModeWatcher)
         homeModeHandler.postDelayed(homeModeWatcher, 1200L)
         store.pruneOlderThanThreeMonths()
+        startExpiredCloudArchiveIfNeeded()
         if (latestOcrOrderId.isNotBlank() &&
             store.getAllOrders().firstOrNull { it.orderId == latestOcrOrderId }?.screenshotPath.isNullOrBlank()
         ) {
@@ -2726,6 +2747,26 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
+        val cloudFolderConfigured = CloudArchiveManager.getSavedFolderUri(this) != null
+        box.addView(
+            card(
+                "90 天完成訂單雲端搬移",
+                if (cloudFolderConfigured) {
+                    "已設定 Google Drive 資料夾。完成訂單滿 90 天後，會上傳資料與圖片；雲端檔案驗證成功才刪除手機副本。"
+                } else {
+                    "尚未設定雲端資料夾。請先選擇 Google Drive 中的「外送助手歷史訂單」資料夾。未設定前，90 天以上資料會繼續留在手機，不會自動刪除。"
+                },
+                Color.parseColor("#22C55E")
+            )
+        )
+        box.addView(actionButton("選擇 Google Drive 歷史訂單資料夾") {
+            cloudArchiveFolderPickerLauncher.launch(null)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
+                topMargin = dp(4)
+            }
+        })
+
         val selectedBackupDays = AutoBackupScheduler.getIntervalDays(this)
         val autoBackupOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -2831,6 +2872,45 @@ class MainActivity : AppCompatActivity() {
         box.addView(labelText("先選較舊的備份（例如昨天），再選較新的備份（例如今天）；合併後只還原一次。", 12f, false, "#94A3B8"))
 
         return box
+    }
+
+    /**
+     * 先在主執行緒取得到期訂單快照；雲端 ZIP 建立、上傳及雜湊驗證在背景執行。
+     * 只有回到主執行緒確認雲端驗證成功後，才從 OrderStore 移除未被修改的快照。
+     */
+    private fun startExpiredCloudArchiveIfNeeded() {
+        if (cloudArchiveInProgress) return
+        val folderUri = CloudArchiveManager.getSavedFolderUri(this) ?: return
+        val expiredOrders = store.getExpiredCompletedOrders()
+        if (expiredOrders.isEmpty()) return
+
+        cloudArchiveInProgress = true
+        Thread {
+            val uploadResult = CloudArchiveManager.uploadExpiredOrders(
+                applicationContext,
+                folderUri,
+                expiredOrders
+            )
+            runOnUiThread {
+                cloudArchiveInProgress = false
+                uploadResult.onSuccess { archiveName ->
+                    val removedCount = store.removeArchivedCompletedOrders(expiredOrders)
+                    val message = if (removedCount == expiredOrders.size) {
+                        "雲端搬移完成：$archiveName；手機已清除 $removedCount 筆 90 天以上訂單及圖片"
+                    } else {
+                        "雲端檔案已驗證：$archiveName；本次安全清除 $removedCount 筆，資料有變動的訂單仍保留在手機"
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    renderCurrentTab()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        this,
+                        "雲端搬移失敗，手機資料完整保留：${error.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
     }
 
     private fun beginMergeBackupSelection() {
