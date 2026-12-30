@@ -9,6 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.time.LocalDate
 
 data class LawConfig(
     val minHourlyWage: Double = 245.0,
@@ -493,22 +494,20 @@ class OrderStore(private val context: Context) {
 
     /** 完成頁：取得指定日期（yyyy-MM-dd）已結算訂單（僅限近 3 個月內） */
     fun getCompletedOrdersByDate(dateKey: String): List<DeliveryOrder> {
-        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
         return orders.values.filter {
             val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
             it.isCompleted && !it.isCancelled &&
-                fmt.format(Date(completedAt - 4L * 60L * 60L * 1000L)) == dateKey
+                QuarterCalendar.shiftDate(completedAt).toString() == dateKey
         }.sortedByDescending { it.deliveredAtMs }
     }
 
     /** 完成頁：取得近 3 個月內有完成單的日期摘要 */
     fun getCompletedDateSummaryMap(): Map<String, List<DeliveryOrder>> {
-        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
         return orders.values
             .filter { it.isCompleted && !it.isCancelled }
             .groupBy {
                 val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
-                fmt.format(Date(completedAt - 4L * 60L * 60L * 1000L))
+                QuarterCalendar.shiftDate(completedAt).toString()
             }
     }
 
@@ -541,10 +540,8 @@ class OrderStore(private val context: Context) {
         val deleteQueueDir = File(screenshotsDir, "delete_queue")
         if (!deleteQueueDir.exists()) deleteQueueDir.mkdirs()
 
-        val initialStart = Calendar.getInstance(Locale.TAIWAN).apply {
-            set(2026, Calendar.DECEMBER, 22, 0, 0, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val initialStart = LocalDate.of(2026, 12, 22)
+            .atStartOfDay(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
 
         // 將更新前已存在的 2026/12/22 起原始 OCR 圖搬入待刪區；保留檔案原始時間。
         screenshotsDir.listFiles()?.forEach { file ->
@@ -564,22 +561,14 @@ class OrderStore(private val context: Context) {
             }
         }
 
-        val firstCleanup = Calendar.getInstance(Locale.TAIWAN).apply {
-            set(2027, Calendar.FEBRUARY, 1, 4, 0, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val firstCleanup = LocalDate.of(2027, 2, 1).atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
         if (nowMs < firstCleanup) return
 
-        // 找出最近一次已到期的每月 1 日 04:00；若 App 當時未開啟，下一次啟動／結案時補做。
-        val cleanupBoundary = Calendar.getInstance(Locale.TAIWAN).apply {
-            timeInMillis = nowMs
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 4)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis > nowMs) add(Calendar.MONTH, -1)
-        }.timeInMillis
+        // 依 Uber 日期找出最近一次已到期的每月 1 日 04:00；漏開 App 時補做。
+        val cleanupDate = QuarterCalendar.shiftDate(nowMs).withDayOfMonth(1)
+        val cleanupBoundary = cleanupDate.atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
 
         deleteQueueDir.listFiles()?.forEach { file ->
             val modifiedAt = file.lastModified()
@@ -591,35 +580,47 @@ class OrderStore(private val context: Context) {
         }
     }
 
-    /** 清理 30 天以上的原始 OCR 截圖；完成訂單滿 90 天後改由雲端搬移流程處理。 */
+    /** 清理超過一個日曆月的原始 OCR 截圖；完成訂單另依季度歸檔。 */
     fun pruneOlderThanThreeMonths(nowMs: Long = System.currentTimeMillis()) {
         // 先整理待刪區；只處理原始 ocr_ 圖，不碰裁切圖及完成訂單專用圖片。
         pruneQueuedOriginalScreenshots(nowMs)
 
-        // 更新前未納入待刪區、且早於 2026/12/22 的舊原圖，維持既有 30 天清理。
-        val originalScreenshotCutoffMs = nowMs - 30L * 24L * 60L * 60L * 1000L
+        // 更新前未納入待刪區的舊原圖，也依一個日曆月清理，不使用固定 30 天。
+        val originalScreenshotCutoffDate = QuarterCalendar.oneCalendarMonthAgoDate(nowMs)
         val screenshotsDir = File(context.filesDir, "screenshots")
         screenshotsDir.listFiles()?.forEach { file ->
             val modifiedAtMs = file.lastModified()
-            if (file.isFile && file.name.startsWith("ocr_") &&
-                modifiedAtMs > 0L && modifiedAtMs < originalScreenshotCutoffMs
+            if (file.isFile && file.name.startsWith("ocr_") && modifiedAtMs > 0L &&
+                QuarterCalendar.shiftDate(modifiedAtMs).isBefore(originalScreenshotCutoffDate)
             ) {
                 runCatching { file.delete() }
             }
         }
 
-        // 完成訂單滿 90 天後不在本地直接刪除；改由 CloudArchiveManager
-        // 上傳資料與專用圖片，並在雲端檔案驗證成功後才呼叫 removeArchivedCompletedOrders。
+        // 完成訂單依季度歸檔；雲端 ZIP 驗證成功後才移除本地訂單與專用圖片。
     }
 
-    /** 取得已完成且已滿 90 天、等待搬移至雲端的訂單快照。 */
-    fun getExpiredCompletedOrders(nowMs: Long = System.currentTimeMillis()): List<DeliveryOrder> {
-        val cutoffMs = nowMs - 90L * 24L * 60L * 60L * 1000L
-        return orders.values.filter {
-            it.isCompleted &&
-                !it.isCancelled &&
-                (it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs) < cutoffMs
-        }.toList()
+    /** 取得最早一個已結束季度的完成訂單；每次只歸檔一季。 */
+    fun getOldestClosedQuarterOrders(
+        nowMs: Long = System.currentTimeMillis()
+    ): Pair<QuarterPeriod, List<DeliveryOrder>>? {
+        val currentQuarter = QuarterCalendar.currentQuarter(nowMs)
+        val eligible = orders.values.filter { order ->
+            if (!order.isCompleted || order.isCancelled) return@filter false
+            val timestamp = order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            QuarterCalendar.forTimestamp(timestamp).startDate.isBefore(currentQuarter.startDate)
+        }
+        val oldest = eligible.minByOrNull { order ->
+            val timestamp = order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            QuarterCalendar.forTimestamp(timestamp).startDate
+        } ?: return null
+        val oldestTimestamp = oldest.deliveredAtMs.takeIf { it > 0L } ?: oldest.createdAtMs
+        val quarter = QuarterCalendar.forTimestamp(oldestTimestamp)
+        val quarterOrders = eligible.filter { order ->
+            val timestamp = order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            QuarterCalendar.forTimestamp(timestamp).id == quarter.id
+        }.sortedBy { it.deliveredAtMs.takeIf { value -> value > 0L } ?: it.createdAtMs }
+        return quarter to quarterOrders
     }
 
     /** 只有雲端上傳並驗證成功後，才刪除仍與上傳快照完全相同的本地訂單及圖片。 */
