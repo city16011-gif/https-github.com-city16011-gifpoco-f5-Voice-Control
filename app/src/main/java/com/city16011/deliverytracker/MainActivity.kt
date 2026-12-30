@@ -2931,7 +2931,7 @@ class MainActivity : AppCompatActivity() {
                 val normalResult = CloudArchiveManager.uploadQuarterOrders(
                     applicationContext, folderUri, testQuarter, listOf(normalOrder), testMode = true
                 )
-                if (normalResult.isSuccess) {
+                CloudArchiveManager.runAfterVerifiedUpload(normalResult) {
                     normalUploadOk = true
                     normalTestFileDeleted = normalFile.delete() || !normalFile.exists()
                 }
@@ -2959,6 +2959,10 @@ class MainActivity : AppCompatActivity() {
                     testMode = true,
                     forceSha256MismatchForTest = true
                 )
+                CloudArchiveManager.runAfterVerifiedUpload(shaResult) {
+                    // SHA-256 失敗時此回呼不得執行；測試假檔因此必須仍存在。
+                    shaMismatchDetected = false
+                }
                 val shaError = shaResult.exceptionOrNull()?.message.orEmpty()
                 shaMismatchDetected = shaError.contains("雲端檔案驗證不一致")
                 shaFailureKeptTestFile = shaMismatchDetected && shaFile.exists()
@@ -3017,7 +3021,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 cloudArchiveInProgress = false
                 CloudArchiveManager.finishArchive(this)
-                uploadResult.onSuccess { archiveName ->
+                CloudArchiveManager.runAfterVerifiedUpload(uploadResult) { archiveName ->
                     val removedCount = store.removeArchivedCompletedOrders(quarter, quarterOrders)
                     val message = if (removedCount == quarterOrders.size) {
                         "季度雲端歸檔完成：$archiveName；手機已清除 ${quarter.id} 的 $removedCount 筆訂單及圖片"
