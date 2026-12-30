@@ -18,7 +18,6 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Prepare fixed signing keystore
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
