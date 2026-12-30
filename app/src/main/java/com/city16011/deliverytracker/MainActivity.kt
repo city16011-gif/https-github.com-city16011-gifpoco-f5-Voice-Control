@@ -3158,12 +3158,13 @@ class MainActivity : AppCompatActivity() {
     private fun showSettleBiweeklyDialog() {
         val now = System.currentTimeMillis()
         val anchorDate = java.time.LocalDate.of(2026, 11, 9)
-        val today = java.time.LocalDate.now()
+        val today = QuarterCalendar.shiftDate(now)
         val daysFromAnchor = java.time.temporal.ChronoUnit.DAYS.between(anchorDate, today)
         val cycleStartDate = anchorDate.plusDays(Math.floorDiv(daysFromAnchor, 14L) * 14L)
-        val zone = java.time.ZoneId.systemDefault()
-        val periodStartMs = cycleStartDate.atStartOfDay(zone).toInstant().toEpochMilli()
-        val periodEndMs = cycleStartDate.plusDays(14).atStartOfDay(zone).toInstant().toEpochMilli()
+        val periodStartMs = cycleStartDate.atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
+        val periodEndMs = cycleStartDate.plusDays(14).atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
         val allDone = store.getAllOrders().filter { it.isCompleted }
         val periodOrders = allDone.filter {
             val deliveredAt = it.deliveredAtMs.takeIf { value -> value > 0L } ?: it.createdAtMs
@@ -3179,7 +3180,7 @@ class MainActivity : AppCompatActivity() {
         val totalFare = allDone.sumOf { it.fare }
         val labelInput = EditText(this).apply {
             hint = "期別名稱（例如：2026/12 上半月）"
-            setText(SimpleDateFormat("yyyy/MM", Locale.TAIWAN).format(Date()) + " 雙週期")
+            setText(QuarterCalendar.shiftDate(now).format(java.time.format.DateTimeFormatter.ofPattern("yyyy/MM")) + " 雙週期")
         }
         val uePaidInput = EditText(this).apply {
             hint = "輸入 Uber Eats 實際給付金額"
