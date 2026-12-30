@@ -130,13 +130,14 @@ object CloudArchiveManager {
             var relativeImagePath = ""
             if (order.screenshotPath.isNotBlank()) {
                 val imageFile = File(order.screenshotPath)
-                if (imageFile.isFile) {
-                    val safeId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    val extension = imageFile.extension.takeIf { it.isNotBlank() } ?: "img"
-                    val imageName = "images/${index}_${safeId}.$extension"
-                    images.add(imageFile to imageName)
-                    relativeImagePath = imageName
+                require(imageFile.isFile) {
+                    "完成單 ${order.displayOrderId.ifBlank { order.orderId }} 的專屬圖片不存在，停止歸檔並保留手機資料"
                 }
+                val safeId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                val extension = imageFile.extension.takeIf { it.isNotBlank() } ?: "img"
+                val imageName = "images/${index}_${safeId}.$extension"
+                images.add(imageFile to imageName)
+                relativeImagePath = imageName
             }
 
             ordersJson.put(JSONObject().apply {
