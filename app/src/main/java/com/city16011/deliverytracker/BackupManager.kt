@@ -213,16 +213,12 @@ class BackupManager(private val context: Context) {
         }
         // 還原時沿用懸浮球原本的當日累計方式：總結算差額扣除當日已完成訂單差額，
         // 作為當日基準，讓懸浮球顯示當日已累積值並繼續加總進行中訂單。
-        val uberDay = Calendar.getInstance().apply {
-            if (get(Calendar.HOUR_OF_DAY) < 4) add(Calendar.DAY_OF_YEAR, -1)
-        }
-        val uberDayKey = SimpleDateFormat("yyyyMMdd", Locale.TAIWAN).format(uberDay.time)
-        val dayStart = (uberDay.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, 4)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val uberDate = QuarterCalendar.shiftDate(System.currentTimeMillis())
+        val uberDayKey = uberDate.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+        val dayStart = uberDate.atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE)
+            .toInstant()
+            .toEpochMilli()
         val restoredAllOrders = store.getAllOrders()
         val completedTodayDiff = restoredAllOrders.filter {
             it.isCompleted && !it.isCancelled && it.deliveredAtMs >= dayStart
