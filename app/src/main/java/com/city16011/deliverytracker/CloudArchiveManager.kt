@@ -52,19 +52,20 @@ object CloudArchiveManager {
                 folderTreeUri,
                 treeDocumentId
             )
-            remoteUri = DocumentsContract.createDocument(
+            val createdUri = DocumentsContract.createDocument(
                 context.contentResolver,
                 parentDocumentUri,
                 "application/zip",
                 "外送助手_90天以上完成訂單_$stamp.zip"
             ) ?: throw IllegalStateException("Google Drive 無法建立雲端檔案")
+            remoteUri = createdUri
 
             val localDigest = sha256(zipFile.inputStream())
-            context.contentResolver.openOutputStream(remoteUri, "w")?.use { output ->
+            context.contentResolver.openOutputStream(createdUri, "w")?.use { output ->
                 zipFile.inputStream().use { input -> input.copyTo(output) }
             } ?: throw IllegalStateException("無法寫入 Google Drive 檔案")
 
-            val remoteDigest = context.contentResolver.openInputStream(remoteUri)?.use { sha256(it) }
+            val remoteDigest = context.contentResolver.openInputStream(createdUri)?.use { sha256(it) }
                 ?: throw IllegalStateException("無法重新讀取雲端檔案，為安全起見不刪除手機資料")
             if (!localDigest.contentEquals(remoteDigest)) {
                 throw IllegalStateException("雲端檔案驗證不一致，手機資料保留不刪除")
