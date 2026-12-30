@@ -15,12 +15,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 將滿 90 天的完成訂單打包上傳至使用者透過 Android 文件選擇器指定的 Google Drive 資料夾。
- * 本類別只負責產生及驗證雲端 ZIP；本地訂單必須在呼叫端確認成功後才可刪除。
+ * 將已結束季度的完成訂單、專用圖片及季度報表上傳至使用者指定的 Google Drive 資料夾。
+ * 只有雲端 ZIP 經 SHA-256 驗證成功後，呼叫端才可移除手機內該季度資料。
  */
 object CloudArchiveManager {
     private const val PREFS = "cloud_archive_settings"
     private const val KEY_TREE_URI = "google_drive_tree_uri"
+    private const val KEY_QUARTER_SUMMARIES = "quarter_archive_summaries"
 
     fun getSavedFolderUri(context: Context): Uri? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -33,7 +34,6 @@ object CloudArchiveManager {
             .apply()
     }
 
-    /** 主執行緒呼叫；避免前景檢查與每日鬧鐘同時上傳同一批資料。 */
     fun tryBeginArchive(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
@@ -48,31 +48,50 @@ object CloudArchiveManager {
             .apply()
     }
 
-    fun uploadExpiredOrders(
+    fun uploadQuarterOrders(
         context: Context,
         folderTreeUri: Uri,
+        quarter: QuarterPeriod,
         orders: List<DeliveryOrder>
     ): Result<String> = runCatching {
-        require(orders.isNotEmpty()) { "沒有需要搬移的 90 天以上完成訂單" }
-        require(orders.all { it.isCompleted && !it.isCancelled }) { "待搬移資料包含非完成訂單，已停止上傳" }
+        require(orders.isNotEmpty()) { "這個季度沒有需要歸檔的完成訂單" }
+        require(orders.all { it.isCompleted && !it.isCancelled }) {
+            "待歸檔資料包含非完成訂單，已停止上傳"
+        }
+
+        val summary = buildQuarterSummary(quarter, orders)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val allSummaries = JSONObject(prefs.getString(KEY_QUARTER_SUMMARIES, "{}") ?: "{}")
+        allSummaries.put(quarter.id, summary)
+        val yearSummaries = JSONArray()
+        val keys = allSummaries.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (key.startsWith(quarter.year.toString() + "_Q")) {
+                yearSummaries.put(JSONObject(allSummaries.getJSONObject(key).toString()))
+            }
+        }
+        val annualHtml = if (quarter.quarter == 4) {
+            buildAnnualReportHtml(quarter.year, yearSummaries)
+        } else {
+            null
+        }
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.TAIWAN).format(Date())
-        val zipFile = File(context.cacheDir, "completed_orders_archive_$stamp.zip")
+        val zipName = "外送助手_${quarter.year}_Q${quarter.quarter}_季度資料_$stamp.zip"
+        val zipFile = File(context.cacheDir, "quarter_archive_$stamp.zip")
         var remoteUri: Uri? = null
         try {
-            createArchiveZip(zipFile, orders)
+            createQuarterArchiveZip(zipFile, quarter, orders, summary, annualHtml, yearSummaries)
 
             val treeDocumentId = DocumentsContract.getTreeDocumentId(folderTreeUri)
-            val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
-                folderTreeUri,
-                treeDocumentId
-            )
+            val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(folderTreeUri, treeDocumentId)
             val createdUri = DocumentsContract.createDocument(
                 context.contentResolver,
                 parentDocumentUri,
                 "application/zip",
-                "外送助手_90天以上完成訂單_$stamp.zip"
-            ) ?: throw IllegalStateException("Google Drive 無法建立雲端檔案")
+                zipName
+            ) ?: throw IllegalStateException("Google Drive 無法建立季度檔案")
             remoteUri = createdUri
 
             val localDigest = sha256(zipFile.inputStream())
@@ -81,12 +100,15 @@ object CloudArchiveManager {
             } ?: throw IllegalStateException("無法寫入 Google Drive 檔案")
 
             val remoteDigest = context.contentResolver.openInputStream(createdUri)?.use { sha256(it) }
-                ?: throw IllegalStateException("無法重新讀取雲端檔案，為安全起見不刪除手機資料")
+                ?: throw IllegalStateException("無法重新讀取雲端檔案，手機資料保留")
             if (!localDigest.contentEquals(remoteDigest)) {
                 throw IllegalStateException("雲端檔案驗證不一致，手機資料保留不刪除")
             }
 
-            "外送助手_90天以上完成訂單_$stamp.zip"
+            check(prefs.edit().putString(KEY_QUARTER_SUMMARIES, allSummaries.toString()).commit()) {
+                "季度資料已上傳，但手機季度統計索引未能保存；請勿刪除本地資料"
+            }
+            zipName
         } catch (error: Exception) {
             remoteUri?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
             throw error
@@ -95,23 +117,152 @@ object CloudArchiveManager {
         }
     }
 
-    private fun createArchiveZip(zipFile: File, orders: List<DeliveryOrder>) {
+    private fun buildQuarterSummary(quarter: QuarterPeriod, orders: List<DeliveryOrder>): JSONObject {
+        val gross = orders.sumOf { it.fare }
+        val cash = orders.sumOf { it.cashCollected }
+        val km = orders.sumOf { it.distanceKm }
+        val durationMs = orders.sumOf { DiffEngine.calcOrderServiceDurationMs(it) }
+        val bonus = orders.sumOf { it.bonusAmount?.takeIf { amount -> amount > 0.0 } ?: 0.0 }
+        val lawDiff = orders.sumOf { order ->
+            val groupCount = orders.count {
+                if (order.groupId.isBlank()) it.orderId == order.orderId else it.groupId == order.groupId
+            }
+            DiffEngine.calcOrderLawDiff(order, LawConfig(), groupOrderCount = groupCount)
+        }
+        val hours = durationMs / 3600000.0
+        return JSONObject().apply {
+            put("quarterId", quarter.id)
+            put("year", quarter.year)
+            put("quarter", quarter.quarter)
+            put("startDate", quarter.startDate.toString())
+            put("endDate", quarter.endExclusiveDate.minusDays(1).toString())
+            put("orderCount", orders.size)
+            put("grossFare", gross)
+            put("cashCollected", cash)
+            put("netIncome", gross - cash)
+            put("totalLawDiff", lawDiff)
+            put("totalLegalIncome", gross + lawDiff)
+            put("totalKm", km)
+            put("totalWorkDurationMs", durationMs)
+            put("averageHourly", if (hours > 0.0) gross / hours else 0.0)
+            put("averageFare", if (orders.isNotEmpty()) gross / orders.size else 0.0)
+            put("averagePerKm", if (km > 0.0) gross / km else 0.0)
+            put("totalBonus", bonus)
+        }
+    }
+
+    private fun buildAnnualReportHtml(year: Int, quarters: JSONArray): String {
+        val totals = JSONObject()
+        val keys = listOf(
+            "orderCount", "grossFare", "cashCollected", "netIncome", "totalLawDiff",
+            "totalLegalIncome", "totalKm", "totalWorkDurationMs", "totalBonus"
+        )
+        keys.forEach { totals.put(it, 0.0) }
+        val rows = StringBuilder()
+        for (i in 0 until quarters.length()) {
+            val q = quarters.getJSONObject(i)
+            keys.forEach { key ->
+                totals.put(key, totals.optDouble(key, 0.0) + q.optDouble(key, 0.0))
+            }
+            rows.append("<tr><td>").append(escapeHtml(q.optString("quarterId")))
+                .append("</td><td>").append(q.optInt("orderCount"))
+                .append("</td><td>").append(money(q.optDouble("grossFare")))
+                .append("</td><td>").append(money(q.optDouble("cashCollected")))
+                .append("</td><td>").append(money(q.optDouble("netIncome")))
+                .append("</td><td>").append(String.format(Locale.TAIWAN, "%.1f", q.optDouble("totalKm")))
+                .append("</td></tr>")
+        }
+        val complete = quarters.length() == 4
+        val notice = if (complete) "年度四季資料完整" else "目前已歸檔 ${quarters.length()}/4 季；缺少季度的數字尚未納入"
+        return reportPage(
+            "$year 年度報表",
+            notice,
+            totals,
+            rows.toString(),
+            "季度"
+        )
+    }
+
+    private fun buildQuarterReportHtml(quarter: QuarterPeriod, summary: JSONObject, orders: List<DeliveryOrder>): String {
+        val rows = StringBuilder()
+        orders.forEach { order ->
+            val date = QuarterCalendar.shiftDate(
+                order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            ).toString()
+            rows.append("<tr><td>").append(escapeHtml(date))
+                .append("</td><td>").append(escapeHtml(order.displayOrderId.ifBlank { order.orderId }))
+                .append("</td><td>").append(escapeHtml(order.storeName))
+                .append("</td><td>").append(money(order.fare))
+                .append("</td><td>").append(String.format(Locale.TAIWAN, "%.2f", order.distanceKm))
+                .append("</td><td>").append(money(order.cashCollected))
+                .append("</td></tr>")
+        }
+        return reportPage(
+            "${quarter.year} 年第 ${quarter.quarter} 季報表",
+            "${quarter.startDate} 至 ${quarter.endExclusiveDate.minusDays(1)}（Uber 04:00 切日）",
+            summary,
+            rows.toString(),
+            "日期／訂單"
+        )
+    }
+
+    private fun reportPage(
+        title: String,
+        subtitle: String,
+        stats: JSONObject,
+        rows: String,
+        firstColumn: String
+    ): String {
+        val hours = stats.optLong("totalWorkDurationMs", 0L) / 3600000.0
+        val completeness = if (subtitle.contains("已歸檔")) "<p class='notice'>$subtitle</p>" else ""
+        return """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title</title><style>
+body{margin:0;background:#0b1019;color:#f8fafc;font-family:Arial,'Noto Sans TC',sans-serif;padding:22px}
+main{max-width:1000px;margin:auto}.sub{color:#aab6c8}.notice{color:#fbbf24}
+h1{color:#fbbf24}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:#172233;border:1px solid #805b20;border-radius:12px;padding:14px}
+.k{color:#9eafc4;font-size:13px}.v{font-size:22px;font-weight:bold;margin-top:8px;color:#fff}
+section{margin-top:24px}table{border-collapse:collapse;width:100%;background:#121c2b}
+th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px}th{color:#fbbf24}
+.wrap{overflow-x:auto}.foot{color:#8493a8;font-size:12px;margin-top:24px}
+</style><body><main><h1>$title</h1><p class="sub">$subtitle</p>$completeness
+<div class="grid">
+<div class="card"><div class="k">完成單量</div><div class="v">${stats.optInt("orderCount")} 單</div></div>
+<div class="card"><div class="k">完成收入</div><div class="v">${money(stats.optDouble("grossFare"))}</div></div>
+<div class="card"><div class="k">專法差額</div><div class="v">${money(stats.optDouble("totalLawDiff"))}</div></div>
+<div class="card"><div class="k">收入總額</div><div class="v">${money(stats.optDouble("totalLegalIncome"))}</div></div>
+<div class="card"><div class="k">收取現金</div><div class="v">${money(stats.optDouble("cashCollected"))}</div></div>
+<div class="card"><div class="k">總收入</div><div class="v">${money(stats.optDouble("netIncome"))}</div></div>
+<div class="card"><div class="k">完成里程</div><div class="v">${String.format(Locale.TAIWAN, "%.2f", stats.optDouble("totalKm"))} km</div></div>
+<div class="card"><div class="k">接單總時間</div><div class="v">${String.format(Locale.TAIWAN, "%.1f", hours)} 小時</div></div>
+<div class="card"><div class="k">總加成</div><div class="v">${money(stats.optDouble("totalBonus"))}</div></div>
+</div><section><h2>訂單明細</h2><div class="wrap"><table><thead><tr><th>$firstColumn</th><th>訂單編號</th><th>店家</th><th>報酬</th><th>公里</th><th>現金</th></tr></thead><tbody>$rows</tbody></table></div></section>
+<p class="foot">外送助手｜資料依台灣時間及 Uber 凌晨 04:00 歸屬。季度資料包含逐筆訂單與可取得的完成訂單圖片。</p></main></body></html>"""
+    }
+
+    private fun createQuarterArchiveZip(
+        zipFile: File,
+        quarter: QuarterPeriod,
+        orders: List<DeliveryOrder>,
+        summary: JSONObject,
+        annualHtml: String?,
+        annualSummaries: JSONArray
+    ) {
         val images = ArrayList<Pair<File, String>>()
         val ordersJson = JSONArray()
-
         orders.forEachIndexed { index, order ->
             var relativeImagePath = ""
             if (order.screenshotPath.isNotBlank()) {
                 val imageFile = File(order.screenshotPath)
-                if (imageFile.isFile) {
-                    val safeId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    val extension = imageFile.extension.takeIf { it.isNotBlank() } ?: "img"
-                    val imageName = "images/${index}_${safeId}.$extension"
-                    images.add(imageFile to imageName)
-                    relativeImagePath = imageName
+                require(imageFile.isFile) {
+                    "訂單 ${order.displayOrderId.ifBlank { order.orderId }} 的專用圖片不存在；為避免遺漏資料，停止搬移"
                 }
+                val safeId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                val extension = imageFile.extension.takeIf { it.isNotBlank() } ?: "img"
+                val imageName = "images/${index}_${safeId}.$extension"
+                images.add(imageFile to imageName)
+                relativeImagePath = imageName
             }
-
             ordersJson.put(JSONObject().apply {
                 put("orderId", order.orderId)
                 put("groupId", order.groupId)
@@ -136,17 +287,40 @@ object CloudArchiveManager {
         }
 
         val payload = JSONObject().apply {
-            put("archiveVersion", 1)
+            put("archiveVersion", 2)
+            put("quarterId", quarter.id)
+            put("quarterYear", quarter.year)
+            put("quarterNumber", quarter.quarter)
+            put("startDate", quarter.startDate.toString())
+            put("endDate", quarter.endExclusiveDate.minusDays(1).toString())
+            put("startAtMs", quarter.startAtMs)
+            put("endAtMs", quarter.endAtMs)
+            put("timezone", "Asia/Taipei")
+            put("dayBoundary", "04:00")
             put("exportedAtMs", System.currentTimeMillis())
-            put("retentionDays", 90)
+            put("quarterStats", summary)
             put("orders", ordersJson)
+            if (annualHtml != null) {
+                put("annualQuarterCount", annualSummaries.length())
+                put("annualStats", buildAnnualStats(annualSummaries))
+            }
         }
 
         ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
-            zip.putNextEntry(ZipEntry("archive_data.json"))
+            zip.putNextEntry(ZipEntry("quarter_data.json"))
             zip.write(payload.toString().toByteArray(Charsets.UTF_8))
             zip.closeEntry()
-
+            zip.putNextEntry(ZipEntry("quarterly_report.html"))
+            zip.write(buildQuarterReportHtml(quarter, summary, orders).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            if (annualHtml != null) {
+                zip.putNextEntry(ZipEntry("annual_report.html"))
+                zip.write(annualHtml.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("annual_report.json"))
+                zip.write(buildAnnualStats(annualSummaries).toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
             images.forEach { (source, entryName) ->
                 zip.putNextEntry(ZipEntry(entryName))
                 source.inputStream().buffered().use { it.copyTo(zip) }
@@ -154,6 +328,31 @@ object CloudArchiveManager {
             }
         }
     }
+
+    private fun buildAnnualStats(quarters: JSONArray): JSONObject {
+        val fields = listOf(
+            "orderCount", "grossFare", "cashCollected", "netIncome", "totalLawDiff",
+            "totalLegalIncome", "totalKm", "totalWorkDurationMs", "totalBonus"
+        )
+        return JSONObject().apply {
+            put("quarterCount", quarters.length())
+            fields.forEach { field ->
+                var total = 0.0
+                for (i in 0 until quarters.length()) total += quarters.getJSONObject(i).optDouble(field, 0.0)
+                put(field, total)
+            }
+            val hours = optDouble("totalWorkDurationMs") / 3600000.0
+            put("averageHourly", if (hours > 0.0) optDouble("grossFare") / hours else 0.0)
+            put("averageFare", if (optInt("orderCount") > 0) optDouble("grossFare") / optInt("orderCount") else 0.0)
+            put("averagePerKm", if (optDouble("totalKm") > 0.0) optDouble("grossFare") / optDouble("totalKm") else 0.0)
+        }
+    }
+
+    private fun money(value: Double): String = String.format(Locale.TAIWAN, "$%,.0f", value)
+
+    private fun escapeHtml(value: String): String = value
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace("\"", "&quot;").replace("'", "&#39;")
 
     private fun sha256(input: InputStream): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")
