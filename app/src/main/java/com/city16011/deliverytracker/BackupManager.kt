@@ -254,12 +254,19 @@ class BackupManager(private val context: Context) {
         }
     }
 
-    /** 測試舊格式備份缺少總收入欄位時，還原流程是否保留手機目前的手動總收入。 */
-    fun testMissingIncomeRestorePreservesCurrent(store: OrderStore): Boolean {
+    /** 測試新版備份還原手動總收入，以及舊版缺欄位時保留手機現值。 */
+    fun testManualIncomeRestorePreservesCurrent(store: OrderStore): Boolean {
         val before = store.getCumulativeTotalIncomeBackupState()
+        val simulatedBackup = JSONObject()
+            .put("cumulativeTotalIncome", before.first)
+            .put("cumulativeTotalIncomeWeekBoundary", before.second)
+        restoreCumulativeTotalIncomeIfPresent(simulatedBackup, store)
+        val afterCurrentBackup = store.getCumulativeTotalIncomeBackupState()
+        if (before != afterCurrentBackup) return false
+
         restoreCumulativeTotalIncomeIfPresent(JSONObject(), store)
-        val after = store.getCumulativeTotalIncomeBackupState()
-        return before == after
+        val afterLegacyBackup = store.getCumulativeTotalIncomeBackupState()
+        return before == afterLegacyBackup
     }
 
     /** 將兩份備份合併成一份 ZIP；第二份視為較新的備份。 */
