@@ -2897,7 +2897,7 @@ class MainActivity : AppCompatActivity() {
                 cloudArchiveInProgress = false
                 CloudArchiveManager.finishArchive(this)
                 uploadResult.onSuccess { archiveName ->
-                    val removedCount = store.removeArchivedCompletedOrders(quarterOrders)
+                    val removedCount = store.removeArchivedCompletedOrders(quarter, quarterOrders)
                     val message = if (removedCount == quarterOrders.size) {
                         "季度雲端歸檔完成：$archiveName；手機已清除 ${quarter.id} 的 $removedCount 筆訂單及圖片"
                     } else {
