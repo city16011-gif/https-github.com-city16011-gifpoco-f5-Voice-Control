@@ -42,6 +42,9 @@ class BackupManager(private val context: Context) {
         val payload = JSONObject().apply {
             put("exportedAtMs", System.currentTimeMillis())
             put("settledLawDiffTotal", store.settledLawDiffTotal)
+            val quarterSummaries = context.getSharedPreferences("cloud_archive_settings", Context.MODE_PRIVATE)
+                .getString("quarter_archive_summaries", "{}") ?: "{}"
+            put("quarterArchiveSummaries", JSONObject(quarterSummaries))
             val totalIncomeState = store.getCumulativeTotalIncomeBackupState()
             put("cumulativeTotalIncome", totalIncomeState.first)
             put("cumulativeTotalIncomeWeekBoundary", totalIncomeState.second)
@@ -126,6 +129,11 @@ class BackupManager(private val context: Context) {
         require(jsonFile.exists()) { "備份檔缺少 backup_data.json" }
 
         val root = JSONObject(jsonFile.readText())
+        root.optJSONObject("quarterArchiveSummaries")?.let { summaries ->
+            context.getSharedPreferences("cloud_archive_settings", Context.MODE_PRIVATE).edit()
+                .putString("quarter_archive_summaries", summaries.toString())
+                .apply()
+        }
         val appImagesDir = File(context.filesDir, "screenshots").apply { mkdirs() }
 
         val ordersArr = root.optJSONArray("orders") ?: JSONArray()
