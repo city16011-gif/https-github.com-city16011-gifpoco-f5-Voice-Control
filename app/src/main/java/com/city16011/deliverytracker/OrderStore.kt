@@ -446,7 +446,7 @@ class OrderStore(private val context: Context) {
         val diff = DiffEngine.calcOrderLawDiff(target, getLawConfig(), nowMs, groupOrderCount)
         settledLawDiffTotal += diff
         addCumulativeTotalIncome(target.fare - target.cashCollected, nowMs)
-        // 送達時先把裁切小圖複製到獨立目錄，與 30 天清理的跑單原圖隔離。
+        // 送達時先把裁切小圖複製到獨立目錄，與一個日曆月清理的跑單原圖隔離。
         val completedImagePath = copyCompletedOrderScreenshot(target, nowMs)
         orders[orderId] = target.copy(
             isCompleted = true,
@@ -455,7 +455,7 @@ class OrderStore(private val context: Context) {
             screenshotPath = completedImagePath
         )
         saveOrdersToDisk()
-        // 結案後順便執行到期清理；90 天內的完成資料與小圖不會被 30 天規則碰到。
+        // 結案後執行原始 OCR 截圖日曆月清理；完成訂單及專用圖片另依季度歸檔。
         pruneOlderThanThreeMonths(nowMs)
         onOrderRemoved?.invoke(orderId)
     }
