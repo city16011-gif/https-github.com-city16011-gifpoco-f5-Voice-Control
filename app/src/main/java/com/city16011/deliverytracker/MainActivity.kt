@@ -2272,7 +2272,7 @@ class MainActivity : AppCompatActivity() {
             add(Calendar.MONTH, 1)
         }.timeInMillis
         // 雙週統計沿用 Uber 專法結算週期：以 2026/11/09 為錨點，每 14 天一個區間。
-        val statsZone = java.time.ZoneId.systemDefault()
+        val statsZone = QuarterCalendar.TAIPEI_ZONE
         val statsLocalDate = java.time.Instant.ofEpochMilli(statsDate.timeInMillis)
             .atZone(statsZone).toLocalDate()
         val biweeklyAnchor = java.time.LocalDate.of(2026, 11, 9)
