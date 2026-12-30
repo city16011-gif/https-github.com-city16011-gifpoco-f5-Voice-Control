@@ -346,6 +346,9 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                 }
             } else {
+                var visibleStatusCode = "無"
+                var visibleException = "無（沒有回傳例外）"
+
                 Log.e(
                     "DriveAuth",
                     "Authorization activity not OK: resultCode=${result.resultCode}, " +
@@ -353,7 +356,7 @@ class MainActivity : AppCompatActivity() {
                         "dataAction=${result.data?.action}"
                 )
 
-                // 印出 Intent extras 的內容；任何 token 欄位一律遮蔽，避免洩漏憑證。
+                // 顯示並記錄 Intent extras；Token 等敏感欄位遮蔽。
                 result.data?.extras?.let { extras ->
                     val extraDetails = extras.keySet().associateWith { key ->
                         if (key.contains("token", ignoreCase = true) ||
@@ -368,12 +371,15 @@ class MainActivity : AppCompatActivity() {
                     Log.e("DriveAuth", "Intent extras: $extraDetails")
                 } ?: Log.e("DriveAuth", "Intent extras: <no data / no extras>")
 
-                // 嘗試解析失敗 Intent，記錄完整 exception 與 Google API statusCode。
+                // 解析失敗 Intent，取得可顯示的例外短名與 Google API statusCode。
                 result.data?.let { intent ->
                     runCatching {
                         Identity.getAuthorizationClient(this)
                             .getAuthorizationResultFromIntent(intent)
                     }.onFailure { error ->
+                        visibleException = error.javaClass.simpleName.ifBlank {
+                            error.javaClass.name.substringAfterLast('.')
+                        }
                         Log.e(
                             "DriveAuth",
                             "Authorization failure exception: ${error.javaClass.name}, " +
@@ -382,6 +388,7 @@ class MainActivity : AppCompatActivity() {
                         )
                         val apiError = error as? com.google.android.gms.common.api.ApiException
                         if (apiError != null) {
+                            visibleStatusCode = apiError.statusCode.toString()
                             Log.e(
                                 "DriveAuth",
                                 "Google API statusCode=${apiError.statusCode}, " +
@@ -390,11 +397,12 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 } ?: Log.e("DriveAuth", "No result Intent; no exception payload available")
-                Toast.makeText(
-                    this,
-                    "Google 授權未完成，請查看 Logcat 的 DriveAuth 錯誤",
-                    Toast.LENGTH_LONG
-                ).show()
+
+                val errorSummary =
+                    "授權未完成：resultCode=${result.resultCode}，" +
+                        "statusCode=$visibleStatusCode，exception=$visibleException"
+                Log.e("DriveAuth", errorSummary)
+                Toast.makeText(this, errorSummary, Toast.LENGTH_LONG).show()
             }
         }
 
