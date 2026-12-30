@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val fixedKeystorePath = System.getenv("KEYSTORE_FILE")
+val fixedKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
+val fixedKeyAlias = System.getenv("KEY_ALIAS")
+val fixedKeyPassword = System.getenv("KEY_PASSWORD")
+
 android {
     namespace = "com.city16011.deliverytracker"
     compileSdk = 35
@@ -15,9 +20,30 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (!fixedKeystorePath.isNullOrBlank() &&
+            !fixedKeystorePassword.isNullOrBlank() &&
+            !fixedKeyAlias.isNullOrBlank() &&
+            !fixedKeyPassword.isNullOrBlank()
+        ) {
+            create("fixed") {
+                storeFile = file(fixedKeystorePath)
+                storePassword = fixedKeystorePassword
+                keyAlias = fixedKeyAlias
+                keyPassword = fixedKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
-            // Use the Android Gradle Plugin's native debug signing configuration.
+            if (!fixedKeystorePath.isNullOrBlank() &&
+                !fixedKeystorePassword.isNullOrBlank() &&
+                !fixedKeyAlias.isNullOrBlank() &&
+                !fixedKeyPassword.isNullOrBlank()
+            ) {
+                signingConfig = signingConfigs.getByName("fixed")
+            }
         }
         release {
             isMinifyEnabled = false
