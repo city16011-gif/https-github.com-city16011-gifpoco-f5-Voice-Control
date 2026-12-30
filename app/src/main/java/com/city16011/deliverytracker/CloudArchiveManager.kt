@@ -54,6 +54,27 @@ object CloudArchiveManager {
         return result
     }
 
+    /** 上傳單一純文字 ping 檔案；不讀取訂單、不刪除本機或雲端檔案、不執行還原。 */
+    fun uploadConnectionPing(context: Context, folderTreeUri: Uri): Result<String> = runCatching {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.TAIWAN).format(Date())
+        val fileName = "ping_test_$stamp.txt"
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(folderTreeUri)
+        val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(folderTreeUri, treeDocumentId)
+        val createdUri = DocumentsContract.createDocument(
+            context.contentResolver,
+            parentDocumentUri,
+            "text/plain",
+            fileName
+        ) ?: throw IllegalStateException("Google Drive 無法建立 ping 測試檔")
+        val payload = "外送助手 Google Drive connection test\n$stamp\n".toByteArray(Charsets.UTF_8)
+        context.contentResolver.openOutputStream(createdUri, "w")?.use { it.write(payload) }
+            ?: throw IllegalStateException("無法寫入 Google Drive 測試檔")
+        val uploaded = context.contentResolver.openInputStream(createdUri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("無法讀取 Google Drive 測試檔")
+        check(payload.contentEquals(uploaded)) { "Google Drive 測試檔內容驗證不一致" }
+        fileName
+    }
+
     fun uploadQuarterOrders(
         context: Context,
         folderTreeUri: Uri,
