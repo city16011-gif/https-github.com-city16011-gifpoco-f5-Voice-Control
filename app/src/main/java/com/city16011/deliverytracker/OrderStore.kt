@@ -591,7 +591,7 @@ class OrderStore(private val context: Context) {
         }
     }
 
-    /** 完成明細自動保留 3 個月（90 天），逾期連同磁碟截圖一併清理 */
+    /** 清理 30 天以上的原始 OCR 截圖；完成訂單滿 90 天後改由雲端搬移流程處理。 */
     fun pruneOlderThanThreeMonths(nowMs: Long = System.currentTimeMillis()) {
         // 先整理待刪區；只處理原始 ocr_ 圖，不碰裁切圖及完成訂單專用圖片。
         pruneQueuedOriginalScreenshots(nowMs)
