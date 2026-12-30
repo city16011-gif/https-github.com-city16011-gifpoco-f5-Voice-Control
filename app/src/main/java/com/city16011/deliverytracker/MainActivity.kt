@@ -126,7 +126,6 @@ class MainActivity : AppCompatActivity() {
     private var lastBackupNoticePath: String = ""
     private var pendingMergeFirstZip: File? = null
     private var cloudArchiveInProgress: Boolean = false
-    private var lastCloudArchiveCheckAtMs: Long = 0L
     private var ocrStatusText: String = "等待截圖或手動輸入"
     private var isYouliMode = false
     private val knownActiveOrderIds = mutableSetOf<String>()
@@ -148,10 +147,6 @@ class MainActivity : AppCompatActivity() {
         override fun run() {
             val activeOrders = store.getActiveOrders()
             val nowMs = System.currentTimeMillis()
-            if (nowMs - lastCloudArchiveCheckAtMs >= 60_000L) {
-                lastCloudArchiveCheckAtMs = nowMs
-                startExpiredCloudArchiveIfNeeded()
-            }
             val currentIds = activeOrders.map { it.orderId }.toSet()
             val ordersChanged = currentIds != knownActiveOrderIds
             val hasNewOrder = currentIds.any { it !in knownActiveOrderIds }
@@ -485,7 +480,6 @@ class MainActivity : AppCompatActivity() {
         homeModeHandler.removeCallbacks(homeModeWatcher)
         homeModeHandler.postDelayed(homeModeWatcher, 1200L)
         store.pruneOlderThanThreeMonths()
-        startExpiredCloudArchiveIfNeeded()
         if (latestOcrOrderId.isNotBlank() &&
             store.getAllOrders().firstOrNull { it.orderId == latestOcrOrderId }?.screenshotPath.isNullOrBlank()
         ) {
@@ -2900,46 +2894,6 @@ class MainActivity : AppCompatActivity() {
         return box
     }
 
-    /**
-     * 先在主執行緒取得到期訂單快照；雲端 ZIP 建立、上傳及雜湊驗證在背景執行。
-     * 只有回到主執行緒確認雲端驗證成功後，才從 OrderStore 移除未被修改的快照。
-     */
-    private fun startExpiredCloudArchiveIfNeeded() {
-        if (cloudArchiveInProgress) return
-        val folderUri = CloudArchiveManager.getSavedFolderUri(this) ?: return
-        val expiredOrders = store.getExpiredCompletedOrders()
-        if (expiredOrders.isEmpty()) return
-        if (!CloudArchiveManager.tryBeginArchive(this)) return
-
-        cloudArchiveInProgress = true
-        Thread {
-            val uploadResult = CloudArchiveManager.uploadExpiredOrders(
-                applicationContext,
-                folderUri,
-                expiredOrders
-            )
-            runOnUiThread {
-                cloudArchiveInProgress = false
-                CloudArchiveManager.finishArchive(this)
-                uploadResult.onSuccess { archiveName ->
-                    val removedCount = store.removeArchivedCompletedOrders(expiredOrders)
-                    val message = if (removedCount == expiredOrders.size) {
-                        "雲端搬移完成：$archiveName；手機已清除 $removedCount 筆 90 天以上訂單及圖片"
-                    } else {
-                        "雲端檔案已驗證：$archiveName；本次安全清除 $removedCount 筆，資料有變動的訂單仍保留在手機"
-                    }
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-                    renderCurrentTab()
-                }.onFailure { error ->
-                    Toast.makeText(
-                        this,
-                        "雲端搬移失敗，手機資料完整保留：${error.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }.start()
-    }
 
     private fun beginMergeBackupSelection() {
         pendingMergeFirstZip?.delete()
