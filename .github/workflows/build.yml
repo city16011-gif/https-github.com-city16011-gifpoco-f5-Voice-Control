@@ -31,6 +31,12 @@ jobs:
           CI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           CI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           CI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Print APK signing certificate SHA-1
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
