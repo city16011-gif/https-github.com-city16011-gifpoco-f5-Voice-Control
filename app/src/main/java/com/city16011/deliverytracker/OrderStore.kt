@@ -541,8 +541,8 @@ class OrderStore(private val context: Context) {
         val deleteQueueDir = File(screenshotsDir, "delete_queue")
         if (!deleteQueueDir.exists()) deleteQueueDir.mkdirs()
 
-        val initialStart = LocalDate.of(2026, 12, 22)
-            .atStartOfDay(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
+        val initialStart = LocalDate.of(2026, 12, 22).atTime(4, 0)
+            .atZone(QuarterCalendar.TAIPEI_ZONE).toInstant().toEpochMilli()
 
         // 將更新前已存在的 2026/12/22 起原始 OCR 圖搬入待刪區；保留檔案原始時間。
         screenshotsDir.listFiles()?.forEach { file ->
