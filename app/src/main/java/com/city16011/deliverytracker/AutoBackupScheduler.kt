@@ -154,7 +154,7 @@ object AutoBackupScheduler {
     private fun nextQuarterBoundary(from: ZonedDateTime): ZonedDateTime {
         val quarterStartMonth = ((from.monthValue - 1) / 3) * 3 + 1
         val thisQuarterStart = from.withMonth(quarterStartMonth)
-            .withDayOfMonth(1).toLocalDate().atStartOfDay(TAIPEI_ZONE)
+            .withDayOfMonth(1).withHour(4).withMinute(0).withSecond(0).withNano(0)
         return thisQuarterStart.plusMonths(3)
     }
 
