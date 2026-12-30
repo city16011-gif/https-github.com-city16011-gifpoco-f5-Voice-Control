@@ -246,7 +246,7 @@ object AutoBackupScheduler {
 
     // 與設定頁雙週結算相同：以 2026/11/09 為起點，每 14 天切換一期。
     private fun nextBiweeklyBoundary(now: Long, includeCurrentCycleStart: Boolean): Long {
-        val zone = ZoneId.systemDefault()
+        val zone = TAIPEI_ZONE
         val today = LocalDate.now(zone)
         val daysFromAnchor = ChronoUnit.DAYS.between(BIWEEKLY_ANCHOR, today)
         val cycleStartDate = BIWEEKLY_ANCHOR.plusDays(Math.floorDiv(daysFromAnchor, 14L) * 14L)
