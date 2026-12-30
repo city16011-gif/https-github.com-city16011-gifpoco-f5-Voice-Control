@@ -52,8 +52,19 @@ object CloudArchiveManager {
         context: Context,
         folderTreeUri: Uri,
         quarter: QuarterPeriod,
-        orders: List<DeliveryOrder>
+        orders: List<DeliveryOrder>,
+        testMode: Boolean = false,
+        forceSha256MismatchForTest: Boolean = false
     ): Result<String> = runCatching {
+        require(!forceSha256MismatchForTest || testMode) {
+            "只有測試資料可以模擬 SHA-256 失敗"
+        }
+        if (testMode) {
+            require(orders.all { order ->
+                order.orderId.startsWith("TEST_UPLOAD_") &&
+                    order.screenshotPath.startsWith(context.cacheDir.absolutePath)
+            }) { "測試上傳只能使用快取目錄中的 TEST 假資料" }
+        }
         val currentQuarter = QuarterCalendar.currentQuarter()
         require(quarter.startDate.isBefore(currentQuarter.startDate)) {
             "進行中的季度不可上傳或刪除"
@@ -69,8 +80,9 @@ object CloudArchiveManager {
 
         val summary = buildQuarterSummary(quarter, orders)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val allSummaries = JSONObject(prefs.getString(KEY_QUARTER_SUMMARIES, "{}") ?: "{}")
-        allSummaries.put(quarter.id, summary)
+        val allSummaries = if (testMode) JSONObject() else
+            JSONObject(prefs.getString(KEY_QUARTER_SUMMARIES, "{}") ?: "{}")
+        if (!testMode) allSummaries.put(quarter.id, summary)
         val yearSummaries = JSONArray()
         val keys = allSummaries.keys()
         while (keys.hasNext()) {
@@ -86,7 +98,11 @@ object CloudArchiveManager {
         }
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.TAIWAN).format(Date())
-        val zipName = "外送助手_${quarter.year}_Q${quarter.quarter}_季度資料_$stamp.zip"
+        val zipName = if (testMode) {
+            "外送助手_測試資料_${quarter.year}_Q${quarter.quarter}_$stamp.zip"
+        } else {
+            "外送助手_${quarter.year}_Q${quarter.quarter}_季度資料_$stamp.zip"
+        }
         val zipFile = File(context.cacheDir, "quarter_archive_$stamp.zip")
         var remoteUri: Uri? = null
         var annualRemoteUri: Uri? = null
@@ -110,7 +126,14 @@ object CloudArchiveManager {
 
             val remoteDigest = context.contentResolver.openInputStream(createdUri)?.use { sha256(it) }
                 ?: throw IllegalStateException("無法重新讀取雲端檔案，手機資料保留")
-            if (!localDigest.contentEquals(remoteDigest)) {
+            val digestToCompare = if (forceSha256MismatchForTest) {
+                remoteDigest.copyOf().apply {
+                    this[0] = (this[0].toInt() xor 1).toByte()
+                }
+            } else {
+                remoteDigest
+            }
+            if (!localDigest.contentEquals(digestToCompare)) {
                 throw IllegalStateException("雲端檔案驗證不一致，手機資料保留不刪除")
             }
 
@@ -134,8 +157,10 @@ object CloudArchiveManager {
                 }
             }
 
-            check(prefs.edit().putString(KEY_QUARTER_SUMMARIES, allSummaries.toString()).commit()) {
-                "季度資料已上傳，但手機季度統計索引未能保存；請勿刪除本地資料"
+            if (!testMode) {
+                check(prefs.edit().putString(KEY_QUARTER_SUMMARIES, allSummaries.toString()).commit()) {
+                    "季度資料已上傳，但手機季度統計索引未能保存；請勿刪除本地資料"
+                }
             }
             zipName
         } catch (error: Exception) {
