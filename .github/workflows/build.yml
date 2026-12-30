@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "quarterly-retention-uber-0400" ]
   workflow_dispatch:
 
 jobs:
