@@ -234,6 +234,29 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) restoreBackupFromUri(uri)
         }
 
+    // Google 授權成功後，讓使用者直接從 Android 文件選擇器挑選 Google Drive 資料夾。
+    private val cloudFolderPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data
+            if (result.resultCode == Activity.RESULT_OK && uri != null) {
+                runCatching {
+                    val returnedFlags = result.data?.flags ?: 0
+                    val persistFlags = returnedFlags and
+                        (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    contentResolver.takePersistableUriPermission(uri, persistFlags)
+                    CloudArchiveManager.saveFolderUri(this, uri)
+                }.onSuccess {
+                    Toast.makeText(this, "Google Drive 資料夾已設定", Toast.LENGTH_LONG).show()
+                    renderCurrentTab()
+                }.onFailure { error ->
+                    Log.e("DriveAuth", "Failed to save selected Drive folder", error)
+                    Toast.makeText(this, "儲存資料夾權限失敗：${error.message}", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                Toast.makeText(this, "已取消選擇資料夾；原本設定不變", Toast.LENGTH_SHORT).show()
+            }
+        }
+
     private val mergeFirstBackupPickerLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri != null) {
@@ -430,12 +453,21 @@ class MainActivity : AppCompatActivity() {
         }
 
     private fun onGoogleDriveAuthorized(accessToken: String) {
-        // TODO: 存 accessToken / 觸發建立「外送助手_雲端備份」與 ping_test
+        // 帳號授權完成後，先讓使用者選擇要使用的 Google Drive 資料夾。
         Toast.makeText(
             this,
-            "Google Drive 帳號授權成功",
+            "Google Drive 授權成功，請選擇雲端資料夾",
             Toast.LENGTH_LONG
         ).show()
+
+        val pickerIntent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+        }
+        cloudFolderPickerLauncher.launch(pickerIntent)
     }
 
     private val galleryPermissionLauncher =
