@@ -2235,7 +2235,7 @@ class MainActivity : AppCompatActivity() {
         val config = store.getLawConfig()
         val now = System.currentTimeMillis()
         // Uber Eats 統計日以凌晨 04:00 為分界：04:00 前仍屬前一天。
-        val statsDate = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val statsDate = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = now
             add(Calendar.HOUR_OF_DAY, -4)
             set(Calendar.HOUR_OF_DAY, 4)
@@ -2244,30 +2244,30 @@ class MainActivity : AppCompatActivity() {
             set(Calendar.MILLISECOND, 0)
         }
         val todayStart = statsDate.timeInMillis
-        val tomorrowStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val tomorrowStart = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = todayStart
             add(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
-        val weekStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val weekStart = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = statsDate.timeInMillis
             // 本週固定從星期一凌晨 04:00 開始，不使用台灣日曆預設的星期日起始日。
             while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
                 add(Calendar.DAY_OF_MONTH, -1)
             }
         }.timeInMillis
-        val weekEnd = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val weekEnd = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, 7)
         }.timeInMillis
-        val lastWeekStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val lastWeekStart = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, -7)
         }.timeInMillis
-        val monthStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val monthStart = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = statsDate.timeInMillis
             set(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
-        val monthEnd = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
+        val monthEnd = Calendar.getInstance(TimeZone.getTimeZone("Asia/Taipei"), Locale.TAIWAN).apply {
             timeInMillis = monthStart
             add(Calendar.MONTH, 1)
         }.timeInMillis
