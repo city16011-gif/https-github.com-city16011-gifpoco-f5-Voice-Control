@@ -81,6 +81,7 @@ object CloudArchiveManager {
         val zipName = "外送助手_${quarter.year}_Q${quarter.quarter}_季度資料_$stamp.zip"
         val zipFile = File(context.cacheDir, "quarter_archive_$stamp.zip")
         var remoteUri: Uri? = null
+        var annualRemoteUri: Uri? = null
         try {
             createQuarterArchiveZip(zipFile, quarter, orders, summary, annualHtml, yearSummaries)
 
@@ -105,11 +106,31 @@ object CloudArchiveManager {
                 throw IllegalStateException("雲端檔案驗證不一致，手機資料保留不刪除")
             }
 
+            if (annualHtml != null) {
+                val annualName = "外送助手_年度報表_${quarter.year}.html"
+                annualRemoteUri = DocumentsContract.createDocument(
+                    context.contentResolver,
+                    parentDocumentUri,
+                    "text/html",
+                    annualName
+                ) ?: throw IllegalStateException("Google Drive 無法建立年度報表")
+                val annualBytes = annualHtml.toByteArray(Charsets.UTF_8)
+                context.contentResolver.openOutputStream(annualRemoteUri, "w")?.use { it.write(annualBytes) }
+                    ?: throw IllegalStateException("無法寫入年度報表")
+                val annualDigest = sha256(annualBytes.inputStream())
+                val annualRemoteDigest = context.contentResolver.openInputStream(annualRemoteUri)?.use { sha256(it) }
+                    ?: throw IllegalStateException("無法重新讀取年度報表")
+                if (!annualDigest.contentEquals(annualRemoteDigest)) {
+                    throw IllegalStateException("年度報表驗證不一致，手機資料保留不刪除")
+                }
+            }
+
             check(prefs.edit().putString(KEY_QUARTER_SUMMARIES, allSummaries.toString()).commit()) {
                 "季度資料已上傳，但手機季度統計索引未能保存；請勿刪除本地資料"
             }
             zipName
         } catch (error: Exception) {
+            annualRemoteUri?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
             remoteUri?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
             throw error
         } finally {
@@ -179,7 +200,7 @@ object CloudArchiveManager {
             notice,
             totals,
             rows.toString(),
-            "季度"
+            "<th>季度</th><th>完成單量</th><th>完成收入</th><th>收取現金</th><th>總收入</th><th>公里</th>"
         )
     }
 
@@ -202,7 +223,7 @@ object CloudArchiveManager {
             "${quarter.startDate} 至 ${quarter.endExclusiveDate.minusDays(1)}（Uber 04:00 切日）",
             summary,
             rows.toString(),
-            "日期／訂單"
+            "<th>日期</th><th>訂單編號</th><th>店家</th><th>報酬</th><th>公里</th><th>現金</th>"
         )
     }
 
@@ -211,7 +232,7 @@ object CloudArchiveManager {
         subtitle: String,
         stats: JSONObject,
         rows: String,
-        firstColumn: String
+        tableHeaders: String
     ): String {
         val hours = stats.optLong("totalWorkDurationMs", 0L) / 3600000.0
         val completeness = if (subtitle.contains("已歸檔")) "<p class='notice'>$subtitle</p>" else ""
@@ -236,7 +257,7 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
 <div class="card"><div class="k">完成里程</div><div class="v">${String.format(Locale.TAIWAN, "%.2f", stats.optDouble("totalKm"))} km</div></div>
 <div class="card"><div class="k">接單總時間</div><div class="v">${String.format(Locale.TAIWAN, "%.1f", hours)} 小時</div></div>
 <div class="card"><div class="k">總加成</div><div class="v">${money(stats.optDouble("totalBonus"))}</div></div>
-</div><section><h2>訂單明細</h2><div class="wrap"><table><thead><tr><th>$firstColumn</th><th>訂單編號</th><th>店家</th><th>報酬</th><th>公里</th><th>現金</th></tr></thead><tbody>$rows</tbody></table></div></section>
+</div><section><h2>訂單明細</h2><div class="wrap"><table><thead><tr>$tableHeaders</tr></thead><tbody>$rows</tbody></table></div></section>
 <p class="foot">外送助手｜資料依台灣時間及 Uber 凌晨 04:00 歸屬。季度資料包含逐筆訂單與可取得的完成訂單圖片。</p></main></body></html>"""
     }
 
