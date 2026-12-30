@@ -177,7 +177,7 @@ object AutoBackupScheduler {
                 Handler(Looper.getMainLooper()).post {
                     CloudArchiveManager.finishArchive(appContext)
                     result.onSuccess { archiveName ->
-                        val removed = store.removeArchivedCompletedOrders(quarterOrders)
+                        val removed = store.removeArchivedCompletedOrders(quarter, quarterOrders)
                         Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders from ${quarter.id}")
                     }.onFailure { error ->
                         Log.e("CloudArchive", "Cloud archive failed; local orders retained", error)
