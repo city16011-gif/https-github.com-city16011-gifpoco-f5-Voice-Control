@@ -26,7 +26,6 @@ import android.os.SystemClock
 import android.os.Bundle
 import android.provider.Settings
 import android.provider.MediaStore
-import android.provider.DocumentsContract
 import android.content.ContentUris
 import android.text.InputType
 import android.view.Gravity
@@ -127,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var lastBackupNoticePath: String = ""
     private var pendingMergeFirstZip: File? = null
     private var cloudArchiveInProgress: Boolean = false
+    private var lastCloudArchiveCheckAtMs: Long = 0L
     private var ocrStatusText: String = "等待截圖或手動輸入"
     private var isYouliMode = false
     private val knownActiveOrderIds = mutableSetOf<String>()
@@ -147,6 +147,11 @@ class MainActivity : AppCompatActivity() {
     private val homeModeWatcher = object : Runnable {
         override fun run() {
             val activeOrders = store.getActiveOrders()
+            val nowMs = System.currentTimeMillis()
+            if (nowMs - lastCloudArchiveCheckAtMs >= 60_000L) {
+                lastCloudArchiveCheckAtMs = nowMs
+                startExpiredCloudArchiveIfNeeded()
+            }
             val currentIds = activeOrders.map { it.orderId }.toSet()
             val ordersChanged = currentIds != knownActiveOrderIds
             val hasNewOrder = currentIds.any { it !in knownActiveOrderIds }
