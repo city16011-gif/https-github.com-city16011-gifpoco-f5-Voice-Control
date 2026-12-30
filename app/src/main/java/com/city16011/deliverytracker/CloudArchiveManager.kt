@@ -48,6 +48,12 @@ object CloudArchiveManager {
             .apply()
     }
 
+    /** 統一上傳成功後的刪除閘門；失敗結果絕不執行刪除回呼。 */
+    fun <T> runAfterVerifiedUpload(result: Result<T>, onSuccess: (T) -> Unit): Result<T> {
+        result.onSuccess(onSuccess)
+        return result
+    }
+
     fun uploadQuarterOrders(
         context: Context,
         folderTreeUri: Uri,
