@@ -33,6 +33,21 @@ object CloudArchiveManager {
             .apply()
     }
 
+    /** 主執行緒呼叫；避免前景檢查與每日鬧鐘同時上傳同一批資料。 */
+    fun tryBeginArchive(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val previousStart = prefs.getLong("archive_started_at_ms", 0L)
+        if (previousStart > 0L && now - previousStart < 6L * 60L * 60L * 1000L) return false
+        return prefs.edit().putLong("archive_started_at_ms", now).commit()
+    }
+
+    fun finishArchive(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("archive_started_at_ms")
+            .apply()
+    }
+
     fun uploadExpiredOrders(
         context: Context,
         folderTreeUri: Uri,
