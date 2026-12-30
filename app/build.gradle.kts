@@ -3,6 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val ciKeystorePath = System.getenv("CI_KEYSTORE_PATH")
+val ciKeystorePassword = System.getenv("CI_KEYSTORE_PASSWORD")
+val ciKeyAlias = System.getenv("CI_KEY_ALIAS")
+val ciKeyPassword = System.getenv("CI_KEY_PASSWORD")
+val hasCiSigning = listOf(
+    ciKeystorePath,
+    ciKeystorePassword,
+    ciKeyAlias,
+    ciKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.city16011.deliverytracker"
     compileSdk = 35
@@ -15,7 +26,23 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (hasCiSigning) {
+            create("ci") {
+                storeFile = file(ciKeystorePath!!)
+                storePassword = ciKeystorePassword
+                keyAlias = ciKeyAlias
+                keyPassword = ciKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (hasCiSigning) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
+        }
         release {
             isMinifyEnabled = false
         }
