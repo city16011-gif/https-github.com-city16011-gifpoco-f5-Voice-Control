@@ -65,7 +65,7 @@ object DiffEngine {
         val serviceMinutes = calcOrderServiceDurationMs(order, nowMs) / 60_000.0
         val isYear116 = isYear116Order(order)
         val hourlyRate = hourlyGuaranteeRate(isYear116)
-        val minimumPerOrder = if (isYear116) 47.1 else 45.0
+        val minimumPerOrder = if (isYear116) 48.0 else 45.0
         val hourlyGuarantee = roundGuaranteeAmount(serviceMinutes / 60.0 * hourlyRate)
         val legalMinimum = max(minimumPerOrder, hourlyGuarantee)
         val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
@@ -80,7 +80,7 @@ object DiffEngine {
     ): Long {
         val isYear116 = isYear116Order(order)
         val hourlyRate = hourlyGuaranteeRate(isYear116)
-        val minimumPerOrder = if (isYear116) 47.1 else 45.0
+        val minimumPerOrder = if (isYear116) 48.0 else 45.0
         val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
         val basePay = max(0.0, order.fare - bonusAmount)
         val targetGuarantee = max(minimumPerOrder, basePay)
