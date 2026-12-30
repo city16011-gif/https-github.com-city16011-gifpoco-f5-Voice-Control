@@ -56,6 +56,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -2234,7 +2235,7 @@ class MainActivity : AppCompatActivity() {
         val config = store.getLawConfig()
         val now = System.currentTimeMillis()
         // Uber Eats 統計日以凌晨 04:00 為分界：04:00 前仍屬前一天。
-        val statsDate = Calendar.getInstance(Locale.TAIWAN).apply {
+        val statsDate = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = now
             add(Calendar.HOUR_OF_DAY, -4)
             set(Calendar.HOUR_OF_DAY, 4)
@@ -2243,30 +2244,30 @@ class MainActivity : AppCompatActivity() {
             set(Calendar.MILLISECOND, 0)
         }
         val todayStart = statsDate.timeInMillis
-        val tomorrowStart = Calendar.getInstance(Locale.TAIWAN).apply {
+        val tomorrowStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = todayStart
             add(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
-        val weekStart = Calendar.getInstance(Locale.TAIWAN).apply {
+        val weekStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = statsDate.timeInMillis
             // 本週固定從星期一凌晨 04:00 開始，不使用台灣日曆預設的星期日起始日。
             while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
                 add(Calendar.DAY_OF_MONTH, -1)
             }
         }.timeInMillis
-        val weekEnd = Calendar.getInstance(Locale.TAIWAN).apply {
+        val weekEnd = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, 7)
         }.timeInMillis
-        val lastWeekStart = Calendar.getInstance(Locale.TAIWAN).apply {
+        val lastWeekStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, -7)
         }.timeInMillis
-        val monthStart = Calendar.getInstance(Locale.TAIWAN).apply {
+        val monthStart = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = statsDate.timeInMillis
             set(Calendar.DAY_OF_MONTH, 1)
         }.timeInMillis
-        val monthEnd = Calendar.getInstance(Locale.TAIWAN).apply {
+        val monthEnd = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = monthStart
             add(Calendar.MONTH, 1)
         }.timeInMillis
@@ -2543,18 +2544,10 @@ class MainActivity : AppCompatActivity() {
             columnCount = 7
             setPadding(0, dp(8), 0, dp(12))
         }
-        val cal = Calendar.getInstance().apply {
-            add(Calendar.HOUR_OF_DAY, -4)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN)
-        cal.add(Calendar.DAY_OF_MONTH, -27)
+        var calendarDate = QuarterCalendar.shiftDate(System.currentTimeMillis()).minusDays(27)
         for (i in 0 until 28) {
-            val key = fmt.format(cal.time)
-            val dayNum = cal.get(Calendar.DAY_OF_MONTH)
+            val key = calendarDate.toString()
+            val dayNum = calendarDate.dayOfMonth
             val count = summaryMap[key]?.size ?: 0
             val btn = Button(this).apply {
                 text = if (count > 0) "$dayNum\n($count)" else "$dayNum"
@@ -2582,7 +2575,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             grid.addView(btn)
-            cal.add(Calendar.DAY_OF_MONTH, 1)
+            calendarDate = calendarDate.plusDays(1)
         }
         val hsv = HorizontalScrollView(this).apply { addView(grid) }
         box.addView(hsv)
@@ -2633,7 +2626,7 @@ class MainActivity : AppCompatActivity() {
         })
         dayOrders.forEachIndexed { index, o ->
             val completedAt = o.deliveredAtMs.takeIf { it > 0L } ?: o.createdAtMs
-            val completedDate = SimpleDateFormat("yyyy/MM/dd", Locale.TAIWAN).format(Date(completedAt - 4L * 60L * 60L * 1000L))
+            val completedDate = QuarterCalendar.shiftDate(completedAt).toString().replace("-", "/")
             val paymentText = if (o.cashCollected <= 0.0) "信用卡" else "現金 ${o.cashCollected.toInt()}"
             val expanded = expandedCompletedOrderId == o.orderId
             val item = LinearLayout(this).apply {
@@ -3610,7 +3603,7 @@ class MainActivity : AppCompatActivity() {
     private fun homeDashedPreviewBg() = makeDashedPreviewDrawable()
 
     private fun todayKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.TAIWAN).format(Date(System.currentTimeMillis() - 4L * 60L * 60L * 1000L))
+        QuarterCalendar.shiftDate(System.currentTimeMillis()).toString()
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
