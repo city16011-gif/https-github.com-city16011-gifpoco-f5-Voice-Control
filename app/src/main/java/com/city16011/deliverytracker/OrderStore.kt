@@ -608,22 +608,36 @@ class OrderStore(private val context: Context) {
             }
         }
 
-        // 90 天：刪除完成訂單資料及其專用小圖。
-        val completedImageCutoffMs = nowMs - 90L * 24L * 60L * 60L * 1000L
-        val expiredIds = orders.values
-            .filter {
-                it.isCompleted &&
-                    (it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs) < completedImageCutoffMs
-            }
-            .map { it.orderId }
-        if (expiredIds.isEmpty()) return
-        expiredIds.forEach { id ->
-            val removed = orders.remove(id)
-            if (!removed?.screenshotPath.isNullOrBlank()) {
-                runCatching { File(removed!!.screenshotPath).delete() }
+        // 完成訂單滿 90 天後不在本地直接刪除；改由 CloudArchiveManager
+        // 上傳資料與專用圖片，並在雲端檔案驗證成功後才呼叫 removeArchivedCompletedOrders。
+    }
+
+    /** 取得已完成且已滿 90 天、等待搬移至雲端的訂單快照。 */
+    fun getExpiredCompletedOrders(nowMs: Long = System.currentTimeMillis()): List<DeliveryOrder> {
+        val cutoffMs = nowMs - 90L * 24L * 60L * 60L * 1000L
+        return orders.values.filter {
+            it.isCompleted &&
+                !it.isCancelled &&
+                (it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs) < cutoffMs
+        }.toList()
+    }
+
+    /** 只有雲端上傳並驗證成功後，才刪除仍與上傳快照完全相同的本地訂單及圖片。 */
+    fun removeArchivedCompletedOrders(archivedOrders: List<DeliveryOrder>): Int {
+        var removedCount = 0
+        archivedOrders.forEach { archived ->
+            val current = orders[archived.orderId] ?: return@forEach
+            if (current == archived && current.isCompleted && !current.isCancelled) {
+                orders.remove(archived.orderId)
+                if (current.screenshotPath.isNotBlank()) {
+                    runCatching { File(current.screenshotPath).delete() }
+                }
+                onOrderRemoved?.invoke(archived.orderId)
+                removedCount++
             }
         }
-        saveOrdersToDisk()
+        if (removedCount > 0) saveOrdersToDisk()
+        return removedCount
     }
 
     fun replaceAllFromRestore(restoredOrders: List<DeliveryOrder>, restoredPeriods: List<BiweeklyPeriod>, settledDiff: Double) {
