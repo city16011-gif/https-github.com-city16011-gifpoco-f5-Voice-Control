@@ -2888,6 +2888,7 @@ class MainActivity : AppCompatActivity() {
         val folderUri = CloudArchiveManager.getSavedFolderUri(this) ?: return
         val expiredOrders = store.getExpiredCompletedOrders()
         if (expiredOrders.isEmpty()) return
+        if (!CloudArchiveManager.tryBeginArchive(this)) return
 
         cloudArchiveInProgress = true
         Thread {
@@ -2898,6 +2899,7 @@ class MainActivity : AppCompatActivity() {
             )
             runOnUiThread {
                 cloudArchiveInProgress = false
+                CloudArchiveManager.finishArchive(this)
                 uploadResult.onSuccess { archiveName ->
                     val removedCount = store.removeArchivedCompletedOrders(expiredOrders)
                     val message = if (removedCount == expiredOrders.size) {
