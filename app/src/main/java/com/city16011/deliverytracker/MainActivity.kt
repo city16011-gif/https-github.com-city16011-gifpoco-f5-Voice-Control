@@ -1,6 +1,7 @@
 package com.city16011.deliverytracker
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -42,7 +43,11 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -270,23 +275,53 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private val cloudArchiveFolderPickerLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-            if (uri != null) {
-                val permissionFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                val permissionError = runCatching {
-                    contentResolver.takePersistableUriPermission(uri, permissionFlags)
-                }.exceptionOrNull()
-                if (permissionError != null) {
-                    Toast.makeText(this, "無法保存 Google Drive 資料夾授權：${permissionError.message}", Toast.LENGTH_LONG).show()
-                } else {
-                    CloudArchiveManager.saveFolderUri(this, uri)
-                    Toast.makeText(this, "已設定雲端歷史訂單資料夾", Toast.LENGTH_LONG).show()
-                    renderCurrentTab()
+    private val cloudAuthorizationResultLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                runCatching {
+                    Identity.getAuthorizationClient(this)
+                        .getAuthorizationResultFromIntent(result.data!!)
+                }.onSuccess { authorizationResult ->
+                    if (!authorizationResult.accessToken.isNullOrBlank()) {
+                        Toast.makeText(this, "Google Drive 帳號授權成功", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Google Drive 尚未取得授權，請重新操作", Toast.LENGTH_LONG).show()
+                    }
+                }.onFailure { error ->
+                    Toast.makeText(this, "Google Drive 授權失敗：${error.message}", Toast.LENGTH_LONG).show()
                 }
+            } else {
+                Toast.makeText(this, "已取消 Google Drive 授權", Toast.LENGTH_SHORT).show()
             }
         }
+
+    private fun requestGoogleDriveAuthorization() {
+        val request = AuthorizationRequest.builder()
+            .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.file")))
+            .build()
+
+        Identity.getAuthorizationClient(this)
+            .authorize(request)
+            .addOnSuccessListener { authorizationResult ->
+                if (authorizationResult.hasResolution()) {
+                    val pendingIntent = authorizationResult.pendingIntent
+                    if (pendingIntent == null) {
+                        Toast.makeText(this, "Google Drive 未提供授權畫面", Toast.LENGTH_LONG).show()
+                    } else {
+                        cloudAuthorizationResultLauncher.launch(
+                            IntentSenderRequest.Builder(pendingIntent).build()
+                        )
+                    }
+                } else if (!authorizationResult.accessToken.isNullOrBlank()) {
+                    Toast.makeText(this, "Google Drive 帳號已授權", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Google Drive 未取得授權，請重新操作", Toast.LENGTH_LONG).show()
+                }
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "無法啟動 Google Drive 授權：${error.message}", Toast.LENGTH_LONG).show()
+            }
+    }
 
     private val galleryPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -2758,8 +2793,8 @@ class MainActivity : AppCompatActivity() {
                 Color.parseColor("#22C55E")
             )
         )
-        box.addView(actionButton("選擇 Google Drive 歷史訂單資料夾") {
-            cloudArchiveFolderPickerLauncher.launch(null)
+        box.addView(actionButton("Google 帳號授權") {
+            requestGoogleDriveAuthorization()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
                 topMargin = dp(4)
