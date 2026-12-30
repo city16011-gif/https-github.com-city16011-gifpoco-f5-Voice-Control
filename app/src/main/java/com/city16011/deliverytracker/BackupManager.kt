@@ -318,18 +318,33 @@ class BackupManager(private val context: Context) {
                 }
             }
 
+            val mergedQuarterSummaries = JSONObject()
+            listOf(firstRoot, secondRoot).forEach { root ->
+                val summaries = root.optJSONObject("quarterArchiveSummaries") ?: return@forEach
+                val keys = summaries.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    mergedQuarterSummaries.put(key, JSONObject(summaries.getJSONObject(key).toString()))
+                }
+            }
+
             val mergedRoot = JSONObject().apply {
                 put("exportedAtMs", secondRoot.optLong("exportedAtMs", firstRoot.optLong("exportedAtMs", 0L)))
                 put("settledLawDiffTotal", secondRoot.optDouble("settledLawDiffTotal", firstRoot.optDouble("settledLawDiffTotal", 0.0)))
                 val incomeSource = if (
                     secondRoot.has("cumulativeTotalIncome") &&
-                    secondRoot.has("cumulativeTotalIncomeWeekBoundary")
+                    secondRoot.has("cumulativeTotalIncomeWeekBoundary") &&
+                    secondRoot.optLong("cumulativeTotalIncomeWeekBoundary", 0L) > 0L
                 ) secondRoot else firstRoot
                 if (incomeSource.has("cumulativeTotalIncome") &&
-                    incomeSource.has("cumulativeTotalIncomeWeekBoundary")
+                    incomeSource.has("cumulativeTotalIncomeWeekBoundary") &&
+                    incomeSource.optLong("cumulativeTotalIncomeWeekBoundary", 0L) > 0L
                 ) {
                     put("cumulativeTotalIncome", incomeSource.optDouble("cumulativeTotalIncome", 0.0))
                     put("cumulativeTotalIncomeWeekBoundary", incomeSource.optLong("cumulativeTotalIncomeWeekBoundary", 0L))
+                }
+                if (mergedQuarterSummaries.length() > 0) {
+                    put("quarterArchiveSummaries", mergedQuarterSummaries)
                 }
                 val lastWeekSnapshotSource = listOf(firstRoot, secondRoot)
                     .mapNotNull { it.optJSONObject("lastWeekStatsSnapshot") }
