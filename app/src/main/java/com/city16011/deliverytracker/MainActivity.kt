@@ -2931,11 +2931,11 @@ class MainActivity : AppCompatActivity() {
         val cloudFolderConfigured = CloudArchiveManager.getSavedFolderUri(this) != null
         box.addView(
             card(
-                "90 天完成訂單雲端搬移",
+                "季度完成訂單雲端歸檔",
                 if (cloudFolderConfigured) {
-                    "已設定 Google Drive 資料夾。完成訂單滿 90 天後，會上傳資料與圖片；雲端檔案驗證成功才刪除手機副本。"
+                    "已設定 Google Drive 資料夾。每季開始時，會將上一季完成訂單資料與圖片上傳；雲端檔案驗證成功才刪除手機副本。"
                 } else {
-                    "尚未設定雲端資料夾。請先選擇 Google Drive 中的「外送助手歷史訂單」資料夾。未設定前，90 天以上資料會繼續留在手機，不會自動刪除。"
+                    "尚未設定雲端資料夾。請先選擇 Google Drive 中的「外送助手歷史訂單」資料夾。未設定前，上一季資料會繼續留在手機，不會自動刪除。"
                 },
                 Color.parseColor("#22C55E")
             )
