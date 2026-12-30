@@ -173,18 +173,10 @@ object CloudArchiveManager {
     }
 
     private fun buildAnnualReportHtml(year: Int, quarters: JSONArray): String {
-        val totals = JSONObject()
-        val keys = listOf(
-            "orderCount", "grossFare", "cashCollected", "netIncome", "totalLawDiff",
-            "totalLegalIncome", "totalKm", "totalWorkDurationMs", "totalBonus"
-        )
-        keys.forEach { totals.put(it, 0.0) }
+        val annualStats = buildAnnualStats(quarters)
         val rows = StringBuilder()
         for (i in 0 until quarters.length()) {
             val q = quarters.getJSONObject(i)
-            keys.forEach { key ->
-                totals.put(key, totals.optDouble(key, 0.0) + q.optDouble(key, 0.0))
-            }
             rows.append("<tr><td>").append(escapeHtml(q.optString("quarterId")))
                 .append("</td><td>").append(q.optInt("orderCount"))
                 .append("</td><td>").append(money(q.optDouble("grossFare")))
@@ -198,7 +190,7 @@ object CloudArchiveManager {
         return reportPage(
             "$year 年度報表",
             notice,
-            totals,
+            annualStats,
             rows.toString(),
             "<th>季度</th><th>完成單量</th><th>完成收入</th><th>收取現金</th><th>總收入</th><th>公里</th>"
         )
@@ -256,6 +248,9 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
 <div class="card"><div class="k">總收入</div><div class="v">${money(stats.optDouble("netIncome"))}</div></div>
 <div class="card"><div class="k">完成里程</div><div class="v">${String.format(Locale.TAIWAN, "%.2f", stats.optDouble("totalKm"))} km</div></div>
 <div class="card"><div class="k">接單總時間</div><div class="v">${String.format(Locale.TAIWAN, "%.1f", hours)} 小時</div></div>
+<div class="card"><div class="k">實際均時薪</div><div class="v">${money(stats.optDouble("averageHourly"))} /時</div></div>
+<div class="card"><div class="k">平均收入</div><div class="v">${money(stats.optDouble("averageFare"))} /單</div></div>
+<div class="card"><div class="k">平均每公里</div><div class="v">${money(stats.optDouble("averagePerKm"))} /km</div></div>
 <div class="card"><div class="k">總加成</div><div class="v">${money(stats.optDouble("totalBonus"))}</div></div>
 </div><section><h2>訂單明細</h2><div class="wrap"><table><thead><tr>$tableHeaders</tr></thead><tbody>$rows</tbody></table></div></section>
 <p class="foot">外送助手｜資料依台灣時間及 Uber 凌晨 04:00 歸屬。季度資料包含逐筆訂單與可取得的完成訂單圖片。</p></main></body></html>"""
