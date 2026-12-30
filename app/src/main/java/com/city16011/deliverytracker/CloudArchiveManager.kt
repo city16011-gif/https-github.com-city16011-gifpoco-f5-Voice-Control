@@ -15,7 +15,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 將滿 90 天的完成訂單打包上傳至使用者透過 Android 文件選擇器指定的 Google Drive 資料夾。
+ * 將上一個完整日曆季度的完成訂單及專屬圖片打包上傳至使用者指定的 Google Drive 資料夾。
  * 本類別只負責產生及驗證雲端 ZIP；本地訂單必須在呼叫端確認成功後才可刪除。
  */
 object CloudArchiveManager {
@@ -80,7 +80,7 @@ object CloudArchiveManager {
         folderTreeUri: Uri,
         orders: List<DeliveryOrder>
     ): Result<String> = runCatching {
-        require(orders.isNotEmpty()) { "沒有需要搬移的 90 天以上完成訂單" }
+        require(orders.isNotEmpty()) { "沒有需要歸檔的上一季度完成訂單" }
         require(orders.all { it.isCompleted && !it.isCancelled }) { "待搬移資料包含非完成訂單，已停止上傳" }
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.TAIWAN).format(Date())
@@ -98,7 +98,7 @@ object CloudArchiveManager {
                 context.contentResolver,
                 parentDocumentUri,
                 "application/zip",
-                "外送助手_90天以上完成訂單_$stamp.zip"
+                "外送助手_季度完成單_$stamp.zip"
             ) ?: throw IllegalStateException("Google Drive 無法建立雲端檔案")
             remoteUri = createdUri
 
@@ -113,7 +113,7 @@ object CloudArchiveManager {
                 throw IllegalStateException("雲端檔案驗證不一致，手機資料保留不刪除")
             }
 
-            "外送助手_90天以上完成訂單_$stamp.zip"
+            "外送助手_季度完成單_$stamp.zip"
         } catch (error: Exception) {
             remoteUri?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
             throw error
@@ -165,7 +165,7 @@ object CloudArchiveManager {
         val payload = JSONObject().apply {
             put("archiveVersion", 1)
             put("exportedAtMs", System.currentTimeMillis())
-            put("retentionDays", 90)
+            put("archiveType", "quarterly")
             put("orders", ordersJson)
         }
 
