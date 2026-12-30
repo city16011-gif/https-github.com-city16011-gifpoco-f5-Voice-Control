@@ -3044,6 +3044,12 @@ class MainActivity : AppCompatActivity() {
             res.onSuccess { file ->
                 lastBackupNoticePath = file.absolutePath
                 Toast.makeText(this, "備份完成：${file.name}", Toast.LENGTH_LONG).show()
+                AlertDialog.Builder(this)
+                    .setTitle("手動備份完成")
+                    .setMessage("本機完整備份已保存在原本的備份資料夾。是否另外上傳一份到 Google Drive？本機備份不會被移動或刪除。")
+                    .setPositiveButton("上傳到 Google Drive") { _, _ -> uploadManualBackupToDrive(file) }
+                    .setNegativeButton("只保留手機", null)
+                    .show()
                 renderCurrentTab()
             }.onFailure { err ->
                 Toast.makeText(this, "備份失敗：${err.message}", Toast.LENGTH_LONG).show()
@@ -3055,6 +3061,17 @@ class MainActivity : AppCompatActivity() {
         })
 
         box.addView(actionButton("選擇備份 ZIP 檔案還原") {
+            restoreZipPickerLauncher.launch(
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
+            )
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
+                topMargin = dp(8)
+            }
+        })
+
+        box.addView(actionButton("從 Google Drive 選取完整備份還原") {
+            Toast.makeText(this, "請在檔案選擇畫面切換到 Google Drive，再選取外送助手完整備份 ZIP", Toast.LENGTH_LONG).show()
             restoreZipPickerLauncher.launch(
                 arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
             )
@@ -3114,6 +3131,32 @@ class MainActivity : AppCompatActivity() {
             selectedZip.delete()
             throw err
         }
+    }
+
+    private fun uploadManualBackupToDrive(backupZip: File) {
+        val folderUri = CloudArchiveManager.getSavedFolderUri(this)
+        if (folderUri == null) {
+            AlertDialog.Builder(this)
+                .setTitle("尚未設定 Google Drive 資料夾")
+                .setMessage("請先設定 Google Drive 資料夾，才能上傳手動備份。原本保存在手機的 ZIP 不受影響。")
+                .setPositiveButton("設定 Google Drive") { _, _ -> requestGoogleDriveAuthorization() }
+                .setNegativeButton("稍後", null)
+                .show()
+            return
+        }
+
+        Toast.makeText(this, "正在上傳完整手動備份…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val result = CloudArchiveManager.uploadManualBackup(applicationContext, folderUri, backupZip)
+            runOnUiThread {
+                result.onSuccess { name ->
+                    Toast.makeText(this, "Google Drive 上傳並驗證成功：$name\n手機備份仍完整保留", Toast.LENGTH_LONG).show()
+                }.onFailure { error ->
+                    Log.e("ManualCloudBackup", "Google Drive upload failed", error)
+                    Toast.makeText(this, "雲端上傳失敗：${error.message}\n手機備份仍完整保留", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun restoreBackupFromUri(uri: Uri) {
