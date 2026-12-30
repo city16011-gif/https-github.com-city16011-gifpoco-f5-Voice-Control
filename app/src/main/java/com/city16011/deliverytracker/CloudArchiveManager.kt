@@ -399,7 +399,7 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
 
     private fun csvField(value: String): String {
         val escaped = value.replace("\"", "\"\"")
-        return if (escaped.any { it == ',' || it == '"' || it == '\\n' || it == '\\r' }) "\"$escaped\"" else escaped
+        return if (escaped.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"$escaped\"" else escaped
     }
 
     private fun money(value: Double): String = String.format(Locale.TAIWAN, "$%,.0f", value)
