@@ -298,7 +298,7 @@ class OrderStore(private val context: Context) {
             .toLocalDate()
         val isYear116 = !effectiveDate.isBefore(java.time.LocalDate.of(2027, 1, 1))
         return LawConfig(
-            minHourlyWage = if (isYear116) 205.0 else 245.0,
+            minHourlyWage = if (isYear116) 256.25 else 245.0,
             basePerOrder = if (isYear116) 47.1 else 45.0,
             stackedSecondOrderRate = prefs.getFloat("stacked_rate", 0.7f).toDouble(),
             kmGreenThreshold = prefs.getFloat("km_green_threshold", 18f).toDouble()
