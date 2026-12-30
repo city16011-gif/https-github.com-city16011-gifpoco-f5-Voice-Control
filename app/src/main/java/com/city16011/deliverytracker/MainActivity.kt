@@ -2963,7 +2963,7 @@ class MainActivity : AppCompatActivity() {
                 shaMismatchDetected = shaError.contains("雲端檔案驗證不一致")
                 shaFailureKeptTestFile = shaMismatchDetected && shaFile.exists()
 
-                incomeRestorePreserved = backupManager.testMissingIncomeRestorePreservesCurrent(store)
+                incomeRestorePreserved = backupManager.testManualIncomeRestorePreservesCurrent(store)
                 if (!normalUploadOk) testError = normalResult.exceptionOrNull()?.message.orEmpty()
                 if (!shaMismatchDetected && testError.isBlank()) {
                     testError = shaError.ifBlank { "未觸發預期的 SHA-256 失敗結果" }
