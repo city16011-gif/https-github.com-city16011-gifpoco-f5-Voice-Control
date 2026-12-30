@@ -54,9 +54,17 @@ object CloudArchiveManager {
         quarter: QuarterPeriod,
         orders: List<DeliveryOrder>
     ): Result<String> = runCatching {
+        val currentQuarter = QuarterCalendar.currentQuarter()
+        require(quarter.startDate.isBefore(currentQuarter.startDate)) {
+            "進行中的季度不可上傳或刪除"
+        }
         require(orders.isNotEmpty()) { "這個季度沒有需要歸檔的完成訂單" }
-        require(orders.all { it.isCompleted && !it.isCancelled }) {
-            "待歸檔資料包含非完成訂單，已停止上傳"
+        require(orders.all { order ->
+            val timestamp = order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            order.isCompleted && !order.isCancelled &&
+                QuarterCalendar.forTimestamp(timestamp).id == quarter.id
+        }) {
+            "待歸檔資料包含非本季度或非完成訂單，已停止上傳"
         }
 
         val summary = buildQuarterSummary(quarter, orders)
