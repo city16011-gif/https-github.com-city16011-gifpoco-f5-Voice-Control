@@ -381,8 +381,8 @@ class MainActivity : AppCompatActivity() {
                             error.javaClass.name.substringAfterLast('.')
                         }
                         val exceptionMessage = error.message
-                            ?.replace("\\n", " ")
-                            ?.replace("\\r", " ")
+                            ?.replace('\n', ' ')
+                            ?.replace('\r', ' ')
                             ?.take(1200)
                             ?: "（沒有例外訊息）"
                         visibleException = "$exceptionName：$exceptionMessage"
