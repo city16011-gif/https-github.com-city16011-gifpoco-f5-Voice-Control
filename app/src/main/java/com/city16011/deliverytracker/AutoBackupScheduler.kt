@@ -5,6 +5,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import java.io.File
 import java.time.LocalDate
@@ -20,8 +22,11 @@ object AutoBackupScheduler {
     private const val ACTION_AUTO_BACKUP = "com.city16011.deliverytracker.action.AUTO_BACKUP"
     private const val ACTION_MONTHLY_SCREENSHOT_CLEANUP =
         "com.city16011.deliverytracker.action.MONTHLY_SCREENSHOT_CLEANUP"
+    private const val ACTION_CLOUD_ARCHIVE =
+        "com.city16011.deliverytracker.action.CLOUD_ARCHIVE"
     private const val REQUEST_CODE = 73021
     private const val CLEANUP_REQUEST_CODE = 73022
+    private const val CLOUD_ARCHIVE_REQUEST_CODE = 73023
     private const val CLEANUP_PREFS = "monthly_screenshot_cleanup"
     private const val KEY_CLEANUP_DUE_AT = "due_at_ms"
     private const val DAY_MS = 24L * 60L * 60L * 1000L
@@ -75,6 +80,7 @@ object AutoBackupScheduler {
     }
 
     fun ensureMonthlyScreenshotCleanupScheduled(context: Context) {
+        scheduleDailyCloudArchive(context)
         val prefs = context.getSharedPreferences(CLEANUP_PREFS, Context.MODE_PRIVATE)
         val storedDueAt = prefs.getLong(KEY_CLEANUP_DUE_AT, 0L)
         if (storedDueAt > 0L) {
@@ -128,6 +134,59 @@ object AutoBackupScheduler {
         var candidate = from.withDayOfMonth(1).withHour(4).withMinute(0).withSecond(0).withNano(0)
         if (!candidate.isAfter(from)) candidate = candidate.plusMonths(1)
         return candidate
+    }
+
+    fun scheduleDailyCloudArchive(context: Context) {
+        val triggerAt = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 4)
+            set(java.util.Calendar.MINUTE, 15)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val intent = Intent(context, AutoBackupAlarmReceiver::class.java).apply {
+            action = ACTION_CLOUD_ARCHIVE
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            CLOUD_ARCHIVE_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+    }
+
+    fun runScheduledCloudArchive(context: Context, pendingResult: BroadcastReceiver.PendingResult) {
+        val appContext = context.applicationContext
+        try {
+            val folderUri = CloudArchiveManager.getSavedFolderUri(appContext)
+            val store = OrderStore(appContext)
+            val expiredOrders = store.getExpiredCompletedOrders()
+            if (folderUri == null || expiredOrders.isEmpty()) {
+                scheduleDailyCloudArchive(appContext)
+                pendingResult.finish()
+                return
+            }
+
+            Thread {
+                val result = CloudArchiveManager.uploadExpiredOrders(appContext, folderUri, expiredOrders)
+                Handler(Looper.getMainLooper()).post {
+                    result.onSuccess { archiveName ->
+                        val removed = store.removeArchivedCompletedOrders(expiredOrders)
+                        Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders")
+                    }.onFailure { error ->
+                        Log.e("CloudArchive", "Cloud archive failed; local orders retained", error)
+                    }
+                    scheduleDailyCloudArchive(appContext)
+                    pendingResult.finish()
+                }
+            }.start()
+        } catch (error: Exception) {
+            Log.e("CloudArchive", "Unable to start cloud archive", error)
+            scheduleDailyCloudArchive(appContext)
+            pendingResult.finish()
+        }
     }
 
     private fun scheduleCleanup(context: Context, triggerAtMs: Long) {
@@ -222,6 +281,8 @@ class AutoBackupAlarmReceiver : BroadcastReceiver() {
         when (intent?.action) {
             "com.city16011.deliverytracker.action.MONTHLY_SCREENSHOT_CLEANUP" ->
                 AutoBackupScheduler.runMonthlyScreenshotCleanup(context.applicationContext)
+            "com.city16011.deliverytracker.action.CLOUD_ARCHIVE" ->
+                AutoBackupScheduler.runScheduledCloudArchive(context.applicationContext, goAsync())
             else -> AutoBackupScheduler.runScheduledBackup(context.applicationContext)
         }
     }
