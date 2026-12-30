@@ -2874,39 +2874,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 先在主執行緒取得到期訂單快照；雲端 ZIP 建立、上傳及雜湊驗證在背景執行。
-     * 只有回到主執行緒確認雲端驗證成功後，才從 OrderStore 移除未被修改的快照。
+     * 先在主執行緒取得最早已結束季度的訂單快照；雲端打包、上傳及雜湊驗證在背景執行。
+     * 只有雲端驗證成功後，才從 OrderStore 移除未被修改的該季度訂單與圖片。
      */
     private fun startExpiredCloudArchiveIfNeeded() {
         if (cloudArchiveInProgress) return
         val folderUri = CloudArchiveManager.getSavedFolderUri(this) ?: return
-        val expiredOrders = store.getExpiredCompletedOrders()
-        if (expiredOrders.isEmpty()) return
+        val pendingQuarter = store.getOldestClosedQuarterOrders() ?: return
+        val quarter = pendingQuarter.first
+        val quarterOrders = pendingQuarter.second
         if (!CloudArchiveManager.tryBeginArchive(this)) return
 
         cloudArchiveInProgress = true
         Thread {
-            val uploadResult = CloudArchiveManager.uploadExpiredOrders(
+            val uploadResult = CloudArchiveManager.uploadQuarterOrders(
                 applicationContext,
                 folderUri,
-                expiredOrders
+                quarter,
+                quarterOrders
             )
             runOnUiThread {
                 cloudArchiveInProgress = false
                 CloudArchiveManager.finishArchive(this)
                 uploadResult.onSuccess { archiveName ->
-                    val removedCount = store.removeArchivedCompletedOrders(expiredOrders)
-                    val message = if (removedCount == expiredOrders.size) {
-                        "雲端搬移完成：$archiveName；手機已清除 $removedCount 筆 90 天以上訂單及圖片"
+                    val removedCount = store.removeArchivedCompletedOrders(quarterOrders)
+                    val message = if (removedCount == quarterOrders.size) {
+                        "季度雲端歸檔完成：$archiveName；手機已清除 ${quarter.id} 的 $removedCount 筆訂單及圖片"
                     } else {
-                        "雲端檔案已驗證：$archiveName；本次安全清除 $removedCount 筆，資料有變動的訂單仍保留在手機"
+                        "季度雲端檔案已驗證：$archiveName；本次安全清除 $removedCount 筆，資料有變動的訂單仍保留在手機"
                     }
                     Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                     renderCurrentTab()
                 }.onFailure { error ->
                     Toast.makeText(
                         this,
-                        "雲端搬移失敗，手機資料完整保留：${error.message}",
+                        "季度雲端歸檔失敗，手機資料完整保留：${error.message}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
