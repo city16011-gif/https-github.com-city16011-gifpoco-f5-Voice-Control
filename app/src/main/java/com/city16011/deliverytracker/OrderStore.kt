@@ -620,12 +620,28 @@ class OrderStore(private val context: Context) {
         return quarter to quarterOrders
     }
 
-    /** 只有雲端上傳並驗證成功後，才刪除仍與上傳快照完全相同的本地訂單及圖片。 */
-    fun removeArchivedCompletedOrders(archivedOrders: List<DeliveryOrder>): Int {
+    /** 雲端回傳成功後，只刪除已結束季度中仍與上傳快照完全相同的完成訂單及專用圖片。 */
+    fun removeArchivedCompletedOrders(
+        archivedQuarter: QuarterPeriod,
+        archivedOrders: List<DeliveryOrder>,
+        nowMs: Long = System.currentTimeMillis()
+    ): Int {
+        val currentQuarter = QuarterCalendar.currentQuarter(nowMs)
+        if (!archivedQuarter.startDate.isBefore(currentQuarter.startDate)) return 0
+
+        val validOrders = archivedOrders.filter { archived ->
+            val timestamp = archived.deliveredAtMs.takeIf { it > 0L } ?: archived.createdAtMs
+            archived.isCompleted && !archived.isCancelled &&
+                QuarterCalendar.forTimestamp(timestamp).id == archivedQuarter.id
+        }
+        if (validOrders.size != archivedOrders.size) return 0
+
         var removedCount = 0
-        archivedOrders.forEach { archived ->
+        validOrders.forEach { archived ->
             val current = orders[archived.orderId] ?: return@forEach
             if (current == archived && current.isCompleted && !current.isCancelled) {
+                val timestamp = current.deliveredAtMs.takeIf { it > 0L } ?: current.createdAtMs
+                if (QuarterCalendar.forTimestamp(timestamp).id != archivedQuarter.id) return@forEach
                 orders.remove(archived.orderId)
                 if (current.screenshotPath.isNotBlank()) {
                     runCatching { File(current.screenshotPath).delete() }
