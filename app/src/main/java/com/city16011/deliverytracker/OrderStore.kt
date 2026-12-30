@@ -9,6 +9,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class LawConfig(
     val minHourlyWage: Double = 245.0,
@@ -612,29 +615,37 @@ class OrderStore(private val context: Context) {
         // 上傳資料與專用圖片，並在雲端檔案驗證成功後才呼叫 removeArchivedCompletedOrders。
     }
 
-    /** 取得已完成且已滿 90 天、等待搬移至雲端的訂單快照。 */
+    /** 取得上一個完整日曆季度的完成單快照；以台灣時間季度起訖日篩選，不再使用 90 天門檻。 */
     fun getExpiredCompletedOrders(nowMs: Long = System.currentTimeMillis()): List<DeliveryOrder> {
-        val cutoffMs = nowMs - 90L * 24L * 60L * 60L * 1000L
+        val zone = ZoneId.of("Asia/Taipei")
+        val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        val quarterStartMonth = ((today.monthValue - 1) / 3) * 3 + 1
+        val currentQuarterStart = LocalDate.of(today.year, quarterStartMonth, 1)
+        val previousQuarterStart = currentQuarterStart.minusMonths(3)
+        val startMs = previousQuarterStart.atStartOfDay(zone).toInstant().toEpochMilli()
+        val endMs = currentQuarterStart.atStartOfDay(zone).toInstant().toEpochMilli()
         return orders.values.filter {
-            it.isCompleted &&
-                !it.isCancelled &&
-                (it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs) < cutoffMs
+            val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
+            it.isCompleted && !it.isCancelled && completedAt >= startMs && completedAt < endMs
         }.toList()
     }
 
-    /** 只有雲端上傳並驗證成功後，才刪除仍與上傳快照完全相同的本地訂單及圖片。 */
+    /** 雲端上傳並驗證成功後才刪除訂單；若圖片仍被其他訂單共用，不刪除該圖片。 */
     fun removeArchivedCompletedOrders(archivedOrders: List<DeliveryOrder>): Int {
         var removedCount = 0
+        val imagePathsToCheck = LinkedHashSet<String>()
         archivedOrders.forEach { archived ->
             val current = orders[archived.orderId] ?: return@forEach
             if (current == archived && current.isCompleted && !current.isCancelled) {
                 orders.remove(archived.orderId)
-                if (current.screenshotPath.isNotBlank()) {
-                    runCatching { File(current.screenshotPath).delete() }
-                }
+                if (current.screenshotPath.isNotBlank()) imagePathsToCheck.add(current.screenshotPath)
                 onOrderRemoved?.invoke(archived.orderId)
                 removedCount++
             }
+        }
+        imagePathsToCheck.forEach { path ->
+            val stillUsed = orders.values.any { it.screenshotPath == path }
+            if (!stillUsed) runCatching { File(path).delete() }
         }
         if (removedCount > 0) saveOrdersToDisk()
         return removedCount
