@@ -168,10 +168,16 @@ object AutoBackupScheduler {
                 pendingResult.finish()
                 return
             }
+            if (!CloudArchiveManager.tryBeginArchive(appContext)) {
+                scheduleDailyCloudArchive(appContext)
+                pendingResult.finish()
+                return
+            }
 
             Thread {
                 val result = CloudArchiveManager.uploadExpiredOrders(appContext, folderUri, expiredOrders)
                 Handler(Looper.getMainLooper()).post {
+                    CloudArchiveManager.finishArchive(appContext)
                     result.onSuccess { archiveName ->
                         val removed = store.removeArchivedCompletedOrders(expiredOrders)
                         Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders")
@@ -183,6 +189,7 @@ object AutoBackupScheduler {
                 }
             }.start()
         } catch (error: Exception) {
+            CloudArchiveManager.finishArchive(appContext)
             Log.e("CloudArchive", "Unable to start cloud archive", error)
             scheduleDailyCloudArchive(appContext)
             pendingResult.finish()
