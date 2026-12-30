@@ -27,7 +27,7 @@ object DiffEngine {
 
     /** 依接單時間套用年度時薪保障倍率；不再使用 1～6 單級距或疊單倍率。 */
     private fun hourlyGuaranteeRate(isYear116: Boolean): Double =
-        if (isYear116) 256.25 else 245.0
+        if (isYear116) 205.0 * 1.25 else 245.0
 
     /** 公告範例採四捨五入至小數第一位（HALF_UP）。 */
     private fun roundGuaranteeAmount(amount: Double): Double =
@@ -65,7 +65,7 @@ object DiffEngine {
         val serviceMinutes = calcOrderServiceDurationMs(order, nowMs) / 60_000.0
         val isYear116 = isYear116Order(order)
         val hourlyRate = hourlyGuaranteeRate(isYear116)
-        val minimumPerOrder = if (isYear116) 48.0 else 45.0
+        val minimumPerOrder = if (isYear116) 47.1 else 45.0
         val hourlyGuarantee = roundGuaranteeAmount(serviceMinutes / 60.0 * hourlyRate)
         val legalMinimum = max(minimumPerOrder, hourlyGuarantee)
         val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
@@ -80,7 +80,7 @@ object DiffEngine {
     ): Long {
         val isYear116 = isYear116Order(order)
         val hourlyRate = hourlyGuaranteeRate(isYear116)
-        val minimumPerOrder = if (isYear116) 48.0 else 45.0
+        val minimumPerOrder = if (isYear116) 47.1 else 45.0
         val bonusAmount = order.bonusAmount?.takeIf { it > 0.0 } ?: 0.0
         val basePay = max(0.0, order.fare - bonusAmount)
         val targetGuarantee = max(minimumPerOrder, basePay)
