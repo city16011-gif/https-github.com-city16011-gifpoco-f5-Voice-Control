@@ -176,7 +176,7 @@ object AutoBackupScheduler {
                 val result = CloudArchiveManager.uploadQuarterOrders(appContext, folderUri, quarter, quarterOrders)
                 Handler(Looper.getMainLooper()).post {
                     CloudArchiveManager.finishArchive(appContext)
-                    result.onSuccess { archiveName ->
+                    CloudArchiveManager.runAfterVerifiedUpload(result) { archiveName ->
                         val removed = store.removeArchivedCompletedOrders(quarter, quarterOrders)
                         Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders from ${quarter.id}")
                     }.onFailure { error ->
