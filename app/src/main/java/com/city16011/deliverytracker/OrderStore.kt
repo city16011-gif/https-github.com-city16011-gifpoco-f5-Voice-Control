@@ -9,6 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.time.LocalDate
 
 data class LawConfig(
@@ -129,7 +130,7 @@ class OrderStore(private val context: Context) {
     }
 
     private fun weeklyTotalIncomeBoundary(nowMs: Long): Long {
-        val calendar = Calendar.getInstance(Locale.TAIWAN).apply {
+        val calendar = Calendar.getInstance(Locale.TAIWAN, TimeZone.getTimeZone("Asia/Taipei")).apply {
             timeInMillis = nowMs
             set(Calendar.HOUR_OF_DAY, 4)
             set(Calendar.MINUTE, 0)
@@ -492,7 +493,7 @@ class OrderStore(private val context: Context) {
 
     fun getAllOrders(): List<DeliveryOrder> = orders.values.filter { !it.isCancelled }
 
-    /** 完成頁：取得指定日期（yyyy-MM-dd）已結算訂單（僅限近 3 個月內） */
+    /** 完成頁：取得指定 Uber 日期（yyyy-MM-dd）的已結算訂單。 */
     fun getCompletedOrdersByDate(dateKey: String): List<DeliveryOrder> {
         return orders.values.filter {
             val completedAt = it.deliveredAtMs.takeIf { t -> t > 0L } ?: it.createdAtMs
@@ -501,7 +502,7 @@ class OrderStore(private val context: Context) {
         }.sortedByDescending { it.deliveredAtMs }
     }
 
-    /** 完成頁：取得近 3 個月內有完成單的日期摘要 */
+    /** 完成頁：取得目前保留的完成訂單日期摘要。 */
     fun getCompletedDateSummaryMap(): Map<String, List<DeliveryOrder>> {
         return orders.values
             .filter { it.isCompleted && !it.isCancelled }
