@@ -217,16 +217,12 @@ class OrderStore(private val context: Context) {
             runCatching { WeeklyStatsSnapshot.fromJson(JSONObject(raw)) }.getOrNull()
         }
 
-    /** 備份／還原使用；傳入 null 代表舊備份沒有上週快照。 */
+    /** 備份／還原使用；舊備份沒有上週快照時，保留手機現有快照，不用訂單金額重建覆蓋。 */
     fun restoreLastWeekStatsSnapshot(snapshot: WeeklyStatsSnapshot?) {
-        val editor = prefs.edit()
-        if (snapshot == null) {
-            editor.remove("last_week_stats_snapshot")
-        } else {
-            editor.putString("last_week_stats_snapshot", snapshot.toJson().toString())
-        }
-        editor.apply()
-        if (snapshot == null) initializeLastWeekStatsSnapshot()
+        if (snapshot == null) return
+        prefs.edit()
+            .putString("last_week_stats_snapshot", snapshot.toJson().toString())
+            .apply()
     }
 
     /** 升級或還原舊版備份時，先用既有上週訂單建立初始快照。 */
