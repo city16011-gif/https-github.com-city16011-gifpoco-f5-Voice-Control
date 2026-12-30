@@ -266,6 +266,9 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
     ) {
         val images = ArrayList<Pair<File, String>>()
         val ordersJson = JSONArray()
+        val ordersCsv = StringBuilder().append(
+            "uber_date,order_id,display_order_id,group_id,store_name,is_stacked,fare,distance_km,cash_collected,has_cash_payment,ocr_minutes,bonus_amount,law_diff_amount,created_at_ms,picked_up_at_ms,delivered_at_ms,timer_started_at_ms,screenshot_path\n"
+        )
         orders.forEachIndexed { index, order ->
             var relativeImagePath = ""
             if (order.screenshotPath.isNotBlank()) {
@@ -279,6 +282,30 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
                 images.add(imageFile to imageName)
                 relativeImagePath = imageName
             }
+            val uberDate = QuarterCalendar.shiftDate(
+                order.deliveredAtMs.takeIf { it > 0L } ?: order.createdAtMs
+            ).toString()
+            ordersCsv.append(listOf(
+                uberDate,
+                order.orderId,
+                order.displayOrderId,
+                order.groupId,
+                order.storeName,
+                order.isStacked.toString(),
+                order.fare.toString(),
+                order.distanceKm.toString(),
+                order.cashCollected.toString(),
+                order.hasCashPayment.toString(),
+                order.ocrMinutes?.toString() ?: "",
+                order.bonusAmount?.toString() ?: "",
+                order.lawDiffAmount?.toString() ?: "",
+                order.createdAtMs.toString(),
+                order.pickedUpAtMs.toString(),
+                order.deliveredAtMs.toString(),
+                order.timerStartedAtMs.toString(),
+                relativeImagePath
+            ).joinToString(",") { csvField(it) }).append('\n')
+
             ordersJson.put(JSONObject().apply {
                 put("orderId", order.orderId)
                 put("groupId", order.groupId)
@@ -326,6 +353,12 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
             zip.putNextEntry(ZipEntry("quarter_data.json"))
             zip.write(payload.toString().toByteArray(Charsets.UTF_8))
             zip.closeEntry()
+            zip.putNextEntry(ZipEntry("orders.csv"))
+            zip.write(ordersCsv.toString().toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("quarter_stats.json"))
+            zip.write(summary.toString().toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
             zip.putNextEntry(ZipEntry("quarterly_report.html"))
             zip.write(buildQuarterReportHtml(quarter, summary, orders).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
@@ -362,6 +395,11 @@ th,td{padding:9px;border-bottom:1px solid #29384b;text-align:left;font-size:13px
             put("averageFare", if (optInt("orderCount") > 0) optDouble("grossFare") / optInt("orderCount") else 0.0)
             put("averagePerKm", if (optDouble("totalKm") > 0.0) optDouble("grossFare") / optDouble("totalKm") else 0.0)
         }
+    }
+
+    private fun csvField(value: String): String {
+        val escaped = value.replace("\"", "\"\"")
+        return if (escaped.any { it == ',' || it == '"' || it == '\\n' || it == '\\r' }) "\"$escaped\"" else escaped
     }
 
     private fun money(value: Double): String = String.format(Locale.TAIWAN, "$%,.0f", value)
