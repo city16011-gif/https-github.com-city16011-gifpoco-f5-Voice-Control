@@ -371,19 +371,24 @@ class MainActivity : AppCompatActivity() {
                     Log.e("DriveAuth", "Intent extras: $extraDetails")
                 } ?: Log.e("DriveAuth", "Intent extras: <no data / no extras>")
 
-                // 解析失敗 Intent，取得可顯示的例外短名與 Google API statusCode。
+                // 從 Google 回傳的 Intent 解析例外類別、訊息與 statusCode。
                 result.data?.let { intent ->
                     runCatching {
                         Identity.getAuthorizationClient(this)
                             .getAuthorizationResultFromIntent(intent)
                     }.onFailure { error ->
-                        visibleException = error.javaClass.simpleName.ifBlank {
+                        val exceptionName = error.javaClass.simpleName.ifBlank {
                             error.javaClass.name.substringAfterLast('.')
                         }
+                        val exceptionMessage = error.message
+                            ?.replace("\\n", " ")
+                            ?.replace("\\r", " ")
+                            ?.take(1200)
+                            ?: "（沒有例外訊息）"
+                        visibleException = "$exceptionName：$exceptionMessage"
                         Log.e(
                             "DriveAuth",
-                            "Authorization failure exception: ${error.javaClass.name}, " +
-                                "message=${error.message}",
+                            "Authorization failure exception: ${error.javaClass.name}, message=${error.message}",
                             error
                         )
                         val apiError = error as? com.google.android.gms.common.api.ApiException
@@ -391,18 +396,36 @@ class MainActivity : AppCompatActivity() {
                             visibleStatusCode = apiError.statusCode.toString()
                             Log.e(
                                 "DriveAuth",
-                                "Google API statusCode=${apiError.statusCode}, " +
-                                    "status=${apiError.status}"
+                                "Google API statusCode=${apiError.statusCode}, status=${apiError.status}"
                             )
                         }
                     }
                 } ?: Log.e("DriveAuth", "No result Intent; no exception payload available")
 
                 val errorSummary =
-                    "授權未完成：resultCode=${result.resultCode}，" +
-                        "statusCode=$visibleStatusCode，exception=$visibleException"
-                Log.e("DriveAuth", errorSummary)
-                Toast.makeText(this, errorSummary, Toast.LENGTH_LONG).show()
+                    "resultCode=${result.resultCode}\n" +
+                        "statusCode=$visibleStatusCode\n" +
+                        "Exception=$visibleException"
+                Log.e("DriveAuth", "授權未完成：$errorSummary")
+
+                val copyableErrorText = EditText(this).apply {
+                    setText(errorSummary)
+                    setTextIsSelectable(true)
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    isCursorVisible = true
+                    inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                        android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    minLines = 4
+                    maxLines = 10
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Google 授權失敗／取消")
+                    .setMessage("長按下方文字即可選取並複製錯誤內容")
+                    .setView(copyableErrorText)
+                    .setPositiveButton("關閉", null)
+                    .show()
             }
         }
 
