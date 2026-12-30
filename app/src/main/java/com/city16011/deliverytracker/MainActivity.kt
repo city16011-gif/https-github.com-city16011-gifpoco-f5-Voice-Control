@@ -350,12 +350,25 @@ class MainActivity : AppCompatActivity() {
                     "DriveAuth",
                     "Authorization activity not OK: resultCode=${result.resultCode}, " +
                         "dataPresent=${result.data != null}, " +
-                        "dataAction=${result.data?.action}, " +
-                        "extraKeys=${result.data?.extras?.keySet()?.joinToString()}"
+                        "dataAction=${result.data?.action}"
                 )
 
-                // 某些 Google Play services 失敗會把 Status 放在回傳 Intent；
-                // 嘗試解析以取得 ApiException statusCode 與完整堆疊，不記錄 access token。
+                // 印出 Intent extras 的內容；任何 token 欄位一律遮蔽，避免洩漏憑證。
+                result.data?.extras?.let { extras ->
+                    val extraDetails = extras.keySet().associateWith { key ->
+                        if (key.contains("token", ignoreCase = true) ||
+                            key.contains("authorization", ignoreCase = true)
+                        ) {
+                            "[REDACTED]"
+                        } else {
+                            runCatching { extras.get(key)?.toString() ?: "null" }
+                                .getOrElse { "<unreadable: ${it.javaClass.simpleName}>" }
+                        }
+                    }
+                    Log.e("DriveAuth", "Intent extras: $extraDetails")
+                } ?: Log.e("DriveAuth", "Intent extras: <no data / no extras>")
+
+                // 嘗試解析失敗 Intent，記錄完整 exception 與 Google API statusCode。
                 result.data?.let { intent ->
                     runCatching {
                         Identity.getAuthorizationClient(this)
@@ -363,7 +376,7 @@ class MainActivity : AppCompatActivity() {
                     }.onFailure { error ->
                         Log.e(
                             "DriveAuth",
-                            "Authorization failure detail: ${error.javaClass.name}, " +
+                            "Authorization failure exception: ${error.javaClass.name}, " +
                                 "message=${error.message}",
                             error
                         )
@@ -376,7 +389,7 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                     }
-                }
+                } ?: Log.e("DriveAuth", "No result Intent; no exception payload available")
                 Toast.makeText(
                     this,
                     "Google 授權未完成，請查看 Logcat 的 DriveAuth 錯誤",
