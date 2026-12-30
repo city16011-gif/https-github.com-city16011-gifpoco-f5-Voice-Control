@@ -90,7 +90,8 @@ object CloudArchiveManager {
                 val imageFile = File(order.screenshotPath)
                 if (imageFile.isFile) {
                     val safeId = order.orderId.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    val imageName = "images/${index}_${safeId}.jpg"
+                    val extension = imageFile.extension.takeIf { it.isNotBlank() } ?: "img"
+                    val imageName = "images/${index}_${safeId}.$extension"
                     images.add(imageFile to imageName)
                     relativeImagePath = imageName
                 }
