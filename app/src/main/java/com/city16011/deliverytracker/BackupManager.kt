@@ -207,7 +207,7 @@ class BackupManager(private val context: Context) {
 
         val settledDiff = root.optDouble("settledLawDiffTotal", 0.0)
         store.replaceAllFromRestore(restoredOrders, restoredPeriods, settledDiff)
-        // 新版備份還原整份上週統計；舊版備份沒有此欄位時清除舊裝置殘留快照。
+        // 新版備份還原整份上週統計；舊版備份沒有此欄位時不重算、不覆蓋手機現有快照。
         val lastWeekSnapshot = root.optJSONObject("lastWeekStatsSnapshot")
             ?.let { runCatching { WeeklyStatsSnapshot.fromJson(it) }.getOrNull() }
         store.restoreLastWeekStatsSnapshot(lastWeekSnapshot)
