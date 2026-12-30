@@ -275,29 +275,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private val cloudAuthorizationResultLauncher =
-        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-                runCatching {
-                    Identity.getAuthorizationClient(this)
-                        .getAuthorizationResultFromIntent(result.data!!)
-                }.onSuccess { authorizationResult ->
-                    if (!authorizationResult.accessToken.isNullOrBlank()) {
-                        Toast.makeText(this, "Google Drive 帳號授權成功", Toast.LENGTH_LONG).show()
-                    } else {
-                        Toast.makeText(this, "Google Drive 尚未取得授權，請重新操作", Toast.LENGTH_LONG).show()
-                    }
-                }.onFailure { error ->
-                    Toast.makeText(this, "Google Drive 授權失敗：${error.message}", Toast.LENGTH_LONG).show()
-                }
-            } else {
-                Toast.makeText(this, "已取消 Google Drive 授權", Toast.LENGTH_SHORT).show()
-            }
-        }
-
     private fun requestGoogleDriveAuthorization() {
         val request = AuthorizationRequest.builder()
-            .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.file")))
+            .setRequestedScopes(
+                listOf(Scope("https://www.googleapis.com/auth/drive.file"))
+            )
             .build()
 
         Identity.getAuthorizationClient(this)
@@ -305,22 +287,77 @@ class MainActivity : AppCompatActivity() {
             .addOnSuccessListener { authorizationResult ->
                 if (authorizationResult.hasResolution()) {
                     val pendingIntent = authorizationResult.pendingIntent
-                    if (pendingIntent == null) {
-                        Toast.makeText(this, "Google Drive 未提供授權畫面", Toast.LENGTH_LONG).show()
-                    } else {
+                    if (pendingIntent != null) {
                         cloudAuthorizationResultLauncher.launch(
                             IntentSenderRequest.Builder(pendingIntent).build()
                         )
+                        return@addOnSuccessListener
                     }
-                } else if (!authorizationResult.accessToken.isNullOrBlank()) {
-                    Toast.makeText(this, "Google Drive 帳號已授權", Toast.LENGTH_LONG).show()
+                }
+
+                // 已經授權過、不需要再彈窗時，直接拿到 accessToken
+                val token = authorizationResult.accessToken
+                if (!token.isNullOrBlank()) {
+                    onGoogleDriveAuthorized(token)
                 } else {
-                    Toast.makeText(this, "Google Drive 未取得授權，請重新操作", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this,
+                        "已授權但未取得存取權杖，請重試",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
             .addOnFailureListener { error ->
-                Toast.makeText(this, "無法啟動 Google Drive 授權：${error.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this,
+                    "無法啟動 Google Drive 授權：${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
+    }
+
+    private val cloudAuthorizationResultLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult()
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                runCatching {
+                    Identity.getAuthorizationClient(this)
+                        .getAuthorizationResultFromIntent(result.data!!)
+                }.onSuccess { authorizationResult ->
+                    val token = authorizationResult.accessToken
+                    if (!token.isNullOrBlank()) {
+                        onGoogleDriveAuthorized(token)
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "授權完成但未取得權杖",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.onFailure { error ->
+                    Toast.makeText(
+                        this,
+                        "解析授權結果失敗：${error.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } else {
+                Toast.makeText(
+                    this,
+                    "已取消授權（code=${result.resultCode}）",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+    private fun onGoogleDriveAuthorized(accessToken: String) {
+        // TODO: 存 accessToken / 觸發建立「外送助手_雲端備份」與 ping_test
+        Toast.makeText(
+            this,
+            "Google Drive 帳號授權成功",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private val galleryPermissionLauncher =
