@@ -137,13 +137,10 @@ object AutoBackupScheduler {
     }
 
     fun scheduleDailyCloudArchive(context: Context) {
-        val triggerAt = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.HOUR_OF_DAY, 4)
-            set(java.util.Calendar.MINUTE, 15)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
-        }.timeInMillis
+        val now = ZonedDateTime.now(TAIPEI_ZONE)
+        var nextRun = now.withHour(4).withMinute(15).withSecond(0).withNano(0)
+        if (!nextRun.isAfter(now)) nextRun = nextRun.plusDays(1)
+        val triggerAt = nextRun.toInstant().toEpochMilli()
         val intent = Intent(context, AutoBackupAlarmReceiver::class.java).apply {
             action = ACTION_CLOUD_ARCHIVE
         }
@@ -162,12 +159,14 @@ object AutoBackupScheduler {
         try {
             val folderUri = CloudArchiveManager.getSavedFolderUri(appContext)
             val store = OrderStore(appContext)
-            val expiredOrders = store.getExpiredCompletedOrders()
-            if (folderUri == null || expiredOrders.isEmpty()) {
+            val pendingQuarter = store.getOldestClosedQuarterOrders()
+            if (folderUri == null || pendingQuarter == null) {
                 scheduleDailyCloudArchive(appContext)
                 pendingResult.finish()
                 return
             }
+            val quarter = pendingQuarter.first
+            val quarterOrders = pendingQuarter.second
             if (!CloudArchiveManager.tryBeginArchive(appContext)) {
                 scheduleDailyCloudArchive(appContext)
                 pendingResult.finish()
@@ -175,12 +174,12 @@ object AutoBackupScheduler {
             }
 
             Thread {
-                val result = CloudArchiveManager.uploadExpiredOrders(appContext, folderUri, expiredOrders)
+                val result = CloudArchiveManager.uploadQuarterOrders(appContext, folderUri, quarter, quarterOrders)
                 Handler(Looper.getMainLooper()).post {
                     CloudArchiveManager.finishArchive(appContext)
                     result.onSuccess { archiveName ->
-                        val removed = store.removeArchivedCompletedOrders(expiredOrders)
-                        Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders")
+                        val removed = store.removeArchivedCompletedOrders(quarterOrders)
+                        Log.i("CloudArchive", "Verified $archiveName; removed $removed local orders from ${quarter.id}")
                     }.onFailure { error ->
                         Log.e("CloudArchive", "Cloud archive failed; local orders retained", error)
                     }
