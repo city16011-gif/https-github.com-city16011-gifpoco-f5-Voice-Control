@@ -48,6 +48,33 @@ object CloudArchiveManager {
             .apply()
     }
 
+    /** 僅建立 ping_test.txt 並讀回驗證；不讀取訂單、不刪除任何雲端檔案。 */
+    fun uploadConnectionPing(context: Context, folderTreeUri: Uri): Result<String> = runCatching {
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(folderTreeUri)
+        val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
+            folderTreeUri,
+            treeDocumentId
+        )
+        val createdUri = DocumentsContract.createDocument(
+            context.contentResolver,
+            parentDocumentUri,
+            "text/plain",
+            "ping_test.txt"
+        ) ?: throw IllegalStateException("Google Drive 無法建立 ping_test.txt")
+
+        val payload = "外送助手 Google Drive 連線測試：${System.currentTimeMillis()}"
+        context.contentResolver.openOutputStream(createdUri, "w")?.use { output ->
+            output.write(payload.toByteArray(Charsets.UTF_8))
+            output.flush()
+        } ?: throw IllegalStateException("無法寫入 ping_test.txt")
+
+        val readBack = context.contentResolver.openInputStream(createdUri)?.bufferedReader(Charsets.UTF_8)?.use {
+            it.readText()
+        } ?: throw IllegalStateException("無法讀回 ping_test.txt")
+        check(readBack == payload) { "ping_test.txt 讀回內容不一致" }
+        "Google Drive 測試成功：ping_test.txt 已上傳並讀回驗證"
+    }
+
     fun uploadExpiredOrders(
         context: Context,
         folderTreeUri: Uri,
