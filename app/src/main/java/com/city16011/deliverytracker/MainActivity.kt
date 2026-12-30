@@ -3,6 +3,7 @@ package com.city16011.deliverytracker
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
@@ -329,6 +330,7 @@ class MainActivity : AppCompatActivity() {
                     if (!token.isNullOrBlank()) {
                         onGoogleDriveAuthorized(token)
                     } else {
+                        Log.e("DriveAuth", "RESULT_OK but accessToken is empty")
                         Toast.makeText(
                             this,
                             "授權完成但未取得權杖",
@@ -336,6 +338,7 @@ class MainActivity : AppCompatActivity() {
                         ).show()
                     }
                 }.onFailure { error ->
+                    Log.e("DriveAuth", "Failed to parse successful authorization result", error)
                     Toast.makeText(
                         this,
                         "解析授權結果失敗：${error.message}",
@@ -343,10 +346,41 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                 }
             } else {
+                Log.e(
+                    "DriveAuth",
+                    "Authorization activity not OK: resultCode=${result.resultCode}, " +
+                        "dataPresent=${result.data != null}, " +
+                        "dataAction=${result.data?.action}, " +
+                        "extraKeys=${result.data?.extras?.keySet()?.joinToString()}"
+                )
+
+                // 某些 Google Play services 失敗會把 Status 放在回傳 Intent；
+                // 嘗試解析以取得 ApiException statusCode 與完整堆疊，不記錄 access token。
+                result.data?.let { intent ->
+                    runCatching {
+                        Identity.getAuthorizationClient(this)
+                            .getAuthorizationResultFromIntent(intent)
+                    }.onFailure { error ->
+                        Log.e(
+                            "DriveAuth",
+                            "Authorization failure detail: ${error.javaClass.name}, " +
+                                "message=${error.message}",
+                            error
+                        )
+                        val apiError = error as? com.google.android.gms.common.api.ApiException
+                        if (apiError != null) {
+                            Log.e(
+                                "DriveAuth",
+                                "Google API statusCode=${apiError.statusCode}, " +
+                                    "status=${apiError.status}"
+                            )
+                        }
+                    }
+                }
                 Toast.makeText(
                     this,
-                    "已取消授權（code=${result.resultCode}）",
-                    Toast.LENGTH_SHORT
+                    "Google 授權未完成，請查看 Logcat 的 DriveAuth 錯誤",
+                    Toast.LENGTH_LONG
                 ).show()
             }
         }
