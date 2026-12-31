@@ -126,7 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTab = 0 // 0:主頁, 1:統計, 2:完成, 3:設定
     private var statsRange = "TODAY" // TODAY | WEEK | LAST_WEEK | BIWEEK | MONTH
     private var selectedStatsMonthOffset = 0 // 0=本月，最多往前查看兩個月；歷史起點為 2026/12
-    private var selectedStatsBiweekOffset = 0 // 0=本期，最多往後查看兩期
+    private var selectedStatsBiweekOffset = 0 // 0=本期，最多往前查看兩期
     private var lastStatsBiweekCurrentIndex: Long? = null
     private var drawerExpanded = false
     private var activeOrdersExpanded = true
@@ -2462,20 +2462,20 @@ class MainActivity : AppCompatActivity() {
             timeInMillis = monthStart
             add(Calendar.MONTH, 1)
         }.timeInMillis
-        // 雙週統計從 2026/12/21 本期開始，只能往後查看已開始的期別。
+        // 雙週統計從 2026/12/21 開始，只能往前查看，最多保留最近三期。
         val statsZone = java.time.ZoneId.systemDefault()
         val statsLocalDate = java.time.Instant.ofEpochMilli(statsDate.timeInMillis)
             .atZone(statsZone).toLocalDate()
         val biweeklyAnchor = java.time.LocalDate.of(2026, 12, 21)
         val daysFromBiweeklyAnchor = java.time.temporal.ChronoUnit.DAYS.between(biweeklyAnchor, statsLocalDate)
         val currentBiweeklyIndex = Math.floorDiv(daysFromBiweeklyAnchor, 14L)
-        // 跨入新一期時自動回到本期；未開始的下期不列入可切換範圍。
+        // 跨入新一期時自動回到本期；歷史資料不早於 2026/12/21。
         if (lastStatsBiweekCurrentIndex != currentBiweeklyIndex) {
             selectedStatsBiweekOffset = 0
             lastStatsBiweekCurrentIndex = currentBiweeklyIndex
         }
-        val maxStatsBiweekOffset = minOf(2L, currentBiweeklyIndex.coerceAtLeast(0L)).toInt()
-        selectedStatsBiweekOffset = selectedStatsBiweekOffset.coerceIn(0, maxStatsBiweekOffset)
+        val minStatsBiweekOffset = -minOf(2L, currentBiweeklyIndex.coerceAtLeast(0L)).toInt()
+        selectedStatsBiweekOffset = selectedStatsBiweekOffset.coerceIn(minStatsBiweekOffset, 0)
         val biweeklyStartDate = biweeklyAnchor.plusDays((currentBiweeklyIndex + selectedStatsBiweekOffset) * 14L)
         val biweeklyEndDate = biweeklyStartDate.plusDays(14)
         // Uber 雙週期以星期一凌晨 04:00 為切換點；結束日期顯示下一期星期一。
@@ -2564,11 +2564,7 @@ class MainActivity : AppCompatActivity() {
         listOf(
             "TODAY" to "今日",
             "WEEK" to if (statsRange == "LAST_WEEK") "上週" else "本週",
-            "BIWEEK" to when (selectedStatsBiweekOffset) {
-                0 -> "本期"
-                1 -> "下期"
-                else -> "下下期"
-            },
+            "BIWEEK" to "雙週",
             "MONTH" to monthButtonText
         ).forEachIndexed { i, (key, text) ->
             rangeRow.addView(actionButton(text) {
@@ -2590,10 +2586,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     "BIWEEK" -> {
                         statsRange = "BIWEEK"
-                        selectedStatsBiweekOffset = if (selectedStatsBiweekOffset >= maxStatsBiweekOffset) {
+                        selectedStatsBiweekOffset = if (selectedStatsBiweekOffset <= minStatsBiweekOffset) {
                             0
                         } else {
-                            selectedStatsBiweekOffset + 1
+                            selectedStatsBiweekOffset - 1
                         }
                     }
                     else -> statsRange = key
@@ -2610,7 +2606,7 @@ class MainActivity : AppCompatActivity() {
         }
         box.addView(rangeRow)
         if (statsRange == "BIWEEK") {
-            box.addView(labelText("雙週計算日期：$biweeklyDateLabel", 13f, true, "#FBBF24").apply {
+            box.addView(labelText("${biweeklyStartDate.monthValue}月（$biweeklyDateLabel）", 13f, true, "#FBBF24").apply {
                 setPadding(dp(2), 0, 0, dp(8))
             })
         }
