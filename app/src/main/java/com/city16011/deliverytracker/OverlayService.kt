@@ -1151,44 +1151,42 @@ class OverlayService : Service() {
 
     private fun isTaiwanDaytime(): Boolean {
         val taiwanTimeZone = java.util.TimeZone.getTimeZone("Asia/Taipei")
-        val now = Calendar.getInstance(taiwanTimeZone, Locale.TAIWAN)
-        val dayOfYear = now.get(Calendar.DAY_OF_YEAR)
-        val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val now = java.util.GregorianCalendar(taiwanTimeZone, Locale.US)
+        val dayOfYear = now.get(java.util.Calendar.DAY_OF_YEAR)
+        val currentMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 +
+            now.get(java.util.Calendar.MINUTE)
 
-        fun sunEventMinutes(sunrise: Boolean): Double {
-            val latitude = 25.0330
-            val longitude = 121.5654
-            val longitudeHour = longitude / 15.0
-            val approximateTime = dayOfYear + ((if (sunrise) 6.0 else 18.0) - longitudeHour) / 24.0
-            val meanAnomaly = 0.9856 * approximateTime - 3.289
-            val trueLongitude = (meanAnomaly +
-                1.916 * kotlin.math.sin(Math.toRadians(meanAnomaly)) +
-                0.020 * kotlin.math.sin(2.0 * Math.toRadians(meanAnomaly)) + 282.634 + 360.0) % 360.0
-            var rightAscension = Math.toDegrees(
-                kotlin.math.atan(0.91764 * kotlin.math.tan(Math.toRadians(trueLongitude)))
+        // NOAA solar-position approximation for Taipei; no location permission is used.
+        val latitude = Math.toRadians(25.0330)
+        val longitude = 121.5654
+        val gamma = 2.0 * Math.PI / 365.0 * (dayOfYear - 1)
+        val equationOfTime = 229.18 * (
+            0.000075 +
+                0.001868 * kotlin.math.cos(gamma) -
+                0.032077 * kotlin.math.sin(gamma) -
+                0.014615 * kotlin.math.cos(2.0 * gamma) -
+                0.040849 * kotlin.math.sin(2.0 * gamma)
             )
-            rightAscension = (rightAscension + 360.0) % 360.0
-            val longitudeQuadrant = kotlin.math.floor(trueLongitude / 90.0) * 90.0
-            val rightAscensionQuadrant = kotlin.math.floor(rightAscension / 90.0) * 90.0
-            rightAscension = (rightAscension + longitudeQuadrant - rightAscensionQuadrant) / 15.0
+        val declination =
+            0.006918 -
+                0.399912 * kotlin.math.cos(gamma) +
+                0.070257 * kotlin.math.sin(gamma) -
+                0.006758 * kotlin.math.cos(2.0 * gamma) +
+                0.000907 * kotlin.math.sin(2.0 * gamma) -
+                0.002697 * kotlin.math.cos(3.0 * gamma) +
+                0.00148 * kotlin.math.sin(3.0 * gamma)
 
-            val sinDeclination = 0.39782 * kotlin.math.sin(Math.toRadians(trueLongitude))
-            val cosDeclination = kotlin.math.cos(kotlin.math.asin(sinDeclination))
-            val cosineHourAngle = (
-                kotlin.math.cos(Math.toRadians(90.833)) -
-                    sinDeclination * kotlin.math.sin(Math.toRadians(latitude))
-                ) / (cosDeclination * kotlin.math.cos(Math.toRadians(latitude)))
-            val hourAngle = (if (sunrise) {
-                360.0 - Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
-            } else {
-                Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
-            }) / 15.0
-            val localMeanTime = hourAngle + rightAscension - 0.06571 * approximateTime - 6.622
-            val utcHours = localMeanTime - longitudeHour
-            return ((utcHours * 60.0 + 480.0) % 1440.0 + 1440.0) % 1440.0
-        }
+        val cosineHourAngle = (
+            kotlin.math.cos(Math.toRadians(90.833)) /
+                (kotlin.math.cos(latitude) * kotlin.math.cos(declination)) -
+                kotlin.math.tan(latitude) * kotlin.math.tan(declination)
+            ).coerceIn(-1.0, 1.0)
+        val daylightMinutes = 8.0 * Math.toDegrees(kotlin.math.acos(cosineHourAngle))
+        val solarNoonMinutes = 720.0 - 4.0 * longitude - equationOfTime + 480.0
+        val sunriseMinutes = solarNoonMinutes - daylightMinutes / 2.0
+        val sunsetMinutes = solarNoonMinutes + daylightMinutes / 2.0
 
-        return currentMinutes >= sunEventMinutes(true) && currentMinutes < sunEventMinutes(false)
+        return currentMinutes >= sunriseMinutes && currentMinutes < sunsetMinutes
     }
 
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
