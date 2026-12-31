@@ -223,7 +223,7 @@ object ScreenshotOcrParser {
                 // 第一輪直接沿用原本正式建單規則：有頂部訂單徽章，或金額／公里／分鐘備援欄位完整。 
                 val firstRoundReady = previewBadgeStacked != null || previewFallback
                 if ((previewBadgeStacked != null && previewHasFareAndDistance) || previewFallback) {
-                    val previewStackedData = if (raw.contains("+") || raw.contains("＋")) {
+                    val previewStackedData = if (previewBadgeStacked == true || raw.contains("+") || raw.contains("＋")) {
                         extractStackedAddOnData(visionText, null)
                     } else null
                     val previewOrder = buildOrderFromText(
@@ -277,7 +277,7 @@ object ScreenshotOcrParser {
                     )
                     val plusDetected = raw.contains("+") || raw.contains("＋") ||
                         extraCashText.contains("+") || extraCashText.contains("＋")
-                    val stackedSegment = if (plusDetected) {
+                    val stackedSegment = if (badgeStacked == true || plusDetected) {
                         extractStackedAddOnData(visionText, enhancedVisionText)
                     } else null
                     val parsed = buildOrderFromText(
@@ -861,7 +861,7 @@ object ScreenshotOcrParser {
         isStackedOverride: Boolean? = null
     ): DeliveryOrder {
         val now = System.currentTimeMillis()
-        val hasPlus = rawText.contains("+") || rawText.contains("＋") ||
+        val hasPlus = isStackedOverride == true || rawText.contains("+") || rawText.contains("＋") ||
             enhancedText.contains("+") || enhancedText.contains("＋")
         val hasCashPayment = hasCashPaymentOverride
 
