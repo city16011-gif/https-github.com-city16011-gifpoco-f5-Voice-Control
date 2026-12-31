@@ -597,8 +597,8 @@ object ScreenshotOcrParser {
     }
 
     /**
-     * 夾疊單必須同時辨識到「+」或全形「＋」，以及「新增訂單」。
-     * 不要求「外送」字樣；沒有完整標記時維持一般單辨識流程。
+     * 夾疊單：辨識到「+新增訂單」或單獨的「+／＋」任一情況，就判定為夾疊單。
+     * 不要求「外送」字樣；一般單仍以「外送＋獨享」辨識。
      */
     private fun detectTopBadgeOrderType(
         normal: com.google.mlkit.vision.text.Text,
@@ -607,7 +607,7 @@ object ScreenshotOcrParser {
         fun classify(vision: com.google.mlkit.vision.text.Text?): Boolean? {
             if (vision == null) return null
             val text = nonThumbnailOcrText(vision).replace(Regex("\\s+"), "")
-            if ((text.contains("+") || text.contains("＋")) && text.contains("新增訂單")) return true
+            if (text.contains("+") || text.contains("＋")) return true
             if (text.contains("外送") && text.contains("獨享")) return false
             return null
         }
