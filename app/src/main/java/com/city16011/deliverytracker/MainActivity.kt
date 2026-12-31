@@ -126,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTab = 0 // 0:主頁, 1:統計, 2:完成, 3:設定
     private var statsRange = "TODAY" // TODAY | WEEK | LAST_WEEK | BIWEEK | MONTH
     private var selectedStatsMonthOffset = 0 // 0=本月，最多往前查看兩個月；歷史起點為 2026/12
+    private var selectedStatsBiweekOffset = 0 // 0=本期，最多往前查看兩期
     private var drawerExpanded = false
     private var activeOrdersExpanded = true
     private var selectedCalendarDate: String = todayKey()
@@ -2466,7 +2467,11 @@ class MainActivity : AppCompatActivity() {
             .atZone(statsZone).toLocalDate()
         val biweeklyAnchor = java.time.LocalDate.of(2026, 11, 9)
         val daysFromBiweeklyAnchor = java.time.temporal.ChronoUnit.DAYS.between(biweeklyAnchor, statsLocalDate)
-        val biweeklyStartDate = biweeklyAnchor.plusDays(Math.floorDiv(daysFromBiweeklyAnchor, 14L) * 14L)
+        val currentBiweeklyIndex = Math.floorDiv(daysFromBiweeklyAnchor, 14L)
+        val maxStatsBiweekOffset = minOf(2L, currentBiweeklyIndex.coerceAtLeast(0L)).toInt()
+        selectedStatsBiweekOffset = selectedStatsBiweekOffset.coerceIn(0, maxStatsBiweekOffset)
+        val biweeklyStartDate = biweeklyAnchor.plusDays(currentBiweeklyIndex * 14L)
+            .minusDays(selectedStatsBiweekOffset * 14L)
         val biweeklyEndDate = biweeklyStartDate.plusDays(14)
         // Uber 雙週期以星期一凌晨 04:00 為切換點；結束日期顯示下一期星期一。
         val biweeklyStart = biweeklyStartDate.atTime(4, 0).atZone(statsZone).toInstant().toEpochMilli()
@@ -2554,7 +2559,11 @@ class MainActivity : AppCompatActivity() {
         listOf(
             "TODAY" to "今日",
             "WEEK" to if (statsRange == "LAST_WEEK") "上週" else "本週",
-            "BIWEEK" to "雙週",
+            "BIWEEK" to when (selectedStatsBiweekOffset) {
+                0 -> "本期"
+                1 -> "前一期"
+                else -> "前兩期"
+            },
             "MONTH" to monthButtonText
         ).forEachIndexed { i, (key, text) ->
             rangeRow.addView(actionButton(text) {
@@ -2572,6 +2581,14 @@ class MainActivity : AppCompatActivity() {
                             maxStatsMonthOffset
                         } else {
                             selectedStatsMonthOffset - 1
+                        }
+                    }
+                    "BIWEEK" -> {
+                        statsRange = "BIWEEK"
+                        selectedStatsBiweekOffset = if (selectedStatsBiweekOffset == 0) {
+                            maxStatsBiweekOffset
+                        } else {
+                            selectedStatsBiweekOffset - 1
                         }
                     }
                     else -> statsRange = key
