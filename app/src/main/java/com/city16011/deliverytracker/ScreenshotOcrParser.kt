@@ -216,7 +216,7 @@ object ScreenshotOcrParser {
                 val previewCardText = nonThumbnailOcrText(visionText)
                 val previewFallback = hasMainOrderFallbackFields(previewFare, previewCardText)
                 val previewHasFareAndDistance = previewFare != null && previewFare > 0.0 &&
-                    Regex("""[（(]?\\s*\\+?\\s*\\d(?:\\.\\d)?\\s*(?:km|公里)""", RegexOption.IGNORE_CASE)
+                    Regex("""[（(]?\s*\+?\s*\d(?:\.\d)?\s*(?:km|公里)""", RegexOption.IGNORE_CASE)
                         .containsMatchIn(previewCardText)
                 val firstPassComplete = previewFallback ||
                     (previewBadgeStacked != null && previewHasFareAndDistance)
@@ -228,7 +228,7 @@ object ScreenshotOcrParser {
                     val badgeStacked = detectTopBadgeOrderType(visionText, enhancedVisionText)
                     val mainFare = extractMainDollarFare(visionText)
                         ?: enhancedVisionText?.let { extractMainDollarFare(it) }
-                    val fallbackText = nonThumbnailOcrText(visionText) + "\\n" +
+                    val fallbackText = nonThumbnailOcrText(visionText) + "\n" +
                         nonThumbnailOcrText(enhancedVisionText)
                     val fallbackValid = hasMainOrderFallbackFields(mainFare, fallbackText)
                     if (badgeStacked == null && !fallbackValid) {
