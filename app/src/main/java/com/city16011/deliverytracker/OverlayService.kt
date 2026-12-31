@@ -1110,10 +1110,10 @@ class OverlayService : Service() {
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, width, height), Path.Direction.CW) })
 
-            // Keep the idle animation while matching the Taiwan day/night background.
+            // Keep the original idle marquee appearance; day/night colors apply only when data exists.
             paint.shader = null
             paint.style = Paint.Style.FILL
-            paint.color = if (isDaytime) Color.rgb(30, 115, 220) else Color.rgb(7, 20, 38)
+            paint.color = Color.rgb(217, 184, 242)
             canvas.drawOval(0f, 0f, width, height, paint)
 
             val beamWidth = width * 1.30f
@@ -1136,7 +1136,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = if (isDaytime) Color.rgb(105, 170, 255) else Color.rgb(30, 49, 72)
+            paint.color = Color.argb(170, 255, 87, 51)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
