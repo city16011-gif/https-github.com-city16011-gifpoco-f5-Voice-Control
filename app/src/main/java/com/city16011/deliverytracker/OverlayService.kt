@@ -1192,7 +1192,7 @@ class OverlayService : Service() {
 
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
         GradientDrawable().apply {
-            setColor(if (isDaytime) Color.rgb(30, 115, 220) else Color.rgb(7, 20, 38))
+            setColor(if (isDaytime) Color.rgb(30, 115, 220) else Color.rgb(18, 48, 92))
             cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
             setStroke(dp(1), if (isDaytime) Color.rgb(105, 170, 255) else Color.rgb(30, 49, 72))
         }
