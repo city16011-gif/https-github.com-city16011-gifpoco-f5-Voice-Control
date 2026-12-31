@@ -2546,11 +2546,16 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, dp(10))
         }
+        val monthButtonText = if (selectedStatsMonthOffset == 0) {
+            "本月"
+        } else {
+            "${selectedMonth.get(Calendar.MONTH) + 1}月"
+        }
         listOf(
             "TODAY" to "今日",
             "WEEK" to if (statsRange == "LAST_WEEK") "上週" else "本週",
             "BIWEEK" to "雙週",
-            "MONTH" to "月份"
+            "MONTH" to monthButtonText
         ).forEachIndexed { i, (key, text) ->
             rangeRow.addView(actionButton(text) {
                 when (key) {
