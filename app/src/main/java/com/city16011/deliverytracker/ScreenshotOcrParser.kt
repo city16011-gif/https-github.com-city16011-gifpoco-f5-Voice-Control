@@ -268,7 +268,8 @@ object ScreenshotOcrParser {
                     }
 
                     // 現金維持第二遍增強 OCR；加成合併兩遍文字，容許關鍵字被拆開辨識。
-                    val hasCash = isCashPaymentText(extraCashText)
+                    val hasCash = isCashPaymentText(raw) || isCashPaymentText(extraCashText) ||
+                        isCashPaymentText(enhancedVisionText?.text.orEmpty())
                     val bonusAmount = extractBonusAmount(visionText, enhancedVisionText, croppedPath)
                     android.util.Log.d(
                         "ScreenshotOcrParser",
@@ -313,14 +314,12 @@ object ScreenshotOcrParser {
                     }
                 }
 
-                if (firstRoundReady) {
-                    // 第一輪符合原本建單條件：直接建單，不執行第二輪 OCR。
-                    cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
+                if (cashEnhanced == null) {
+                    // 增強圖建立失敗時，仍保留第一遍文字中的現金辨識結果。
                     finishWithCashText(raw, null)
-                } else if (cashEnhanced == null) {
-                    finishWithCashText("", null)
                 } else {
-                    // 第一輪必要資料不足，才使用預先建立的增強圖執行第二輪 OCR。
+                    // 不論第一遍訂單資料是否足夠，都執行第二遍灰階增強 OCR；
+                    // 最後由 finishWithCashText 合併第一、第二遍的現金與加成結果。
                     recognizer.process(InputImage.fromBitmap(cashEnhanced, 0))
                         .addOnSuccessListener { enhancedText ->
                             val extra = enhancedText.text.orEmpty()
@@ -329,7 +328,7 @@ object ScreenshotOcrParser {
                         }
                         .addOnFailureListener {
                             if (!cashEnhanced.isRecycled) cashEnhanced.recycle()
-                            finishWithCashText("", null)
+                            finishWithCashText(raw, null)
                         }
                 }
             }
