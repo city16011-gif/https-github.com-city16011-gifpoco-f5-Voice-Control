@@ -2553,14 +2553,23 @@ class MainActivity : AppCompatActivity() {
             "MONTH" to "月份"
         ).forEachIndexed { i, (key, text) ->
             rangeRow.addView(actionButton(text) {
-                statsRange = if (key != "WEEK") {
-                    key
-                } else {
-                    when (statsRange) {
-                        "WEEK" -> "LAST_WEEK"
-                        "LAST_WEEK" -> "WEEK"
-                        else -> "WEEK"
+                when (key) {
+                    "WEEK" -> {
+                        statsRange = when (statsRange) {
+                            "WEEK" -> "LAST_WEEK"
+                            "LAST_WEEK" -> "WEEK"
+                            else -> "WEEK"
+                        }
                     }
+                    "MONTH" -> {
+                        statsRange = "MONTH"
+                        selectedStatsMonthOffset = if (selectedStatsMonthOffset == 0) {
+                            maxStatsMonthOffset
+                        } else {
+                            selectedStatsMonthOffset - 1
+                        }
+                    }
+                    else -> statsRange = key
                 }
                 renderCurrentTab()
             }.apply {
@@ -2573,39 +2582,6 @@ class MainActivity : AppCompatActivity() {
             })
         }
         box.addView(rangeRow)
-        if (statsRange == "MONTH") {
-            val monthRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, 0, 0, dp(10))
-            }
-            for (offset in maxStatsMonthOffset downTo 0) {
-                val month = Calendar.getInstance(Locale.TAIWAN).apply {
-                    timeInMillis = currentMonth.timeInMillis
-                    add(Calendar.MONTH, -offset)
-                }
-                val monthLabel = String.format(
-                    Locale.TAIWAN,
-                    "%04d/%02d",
-                    month.get(Calendar.YEAR),
-                    month.get(Calendar.MONTH) + 1
-                )
-                monthRow.addView(actionButton(monthLabel) {
-                    selectedStatsMonthOffset = offset
-                    renderCurrentTab()
-                }.apply {
-                    textSize = 12f
-                    background = if (selectedStatsMonthOffset == offset) {
-                        makeStatsLampButtonDrawable()
-                    } else {
-                        makeInactiveButtonDrawable(8)
-                    }
-                    layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                        if (offset != maxStatsMonthOffset) marginStart = dp(6)
-                    }
-                })
-            }
-            box.addView(monthRow)
-        }
         if (statsRange == "BIWEEK") {
             box.addView(labelText("雙週計算日期：$biweeklyDateLabel", 13f, true, "#FBBF24").apply {
                 setPadding(dp(2), 0, 0, dp(8))
