@@ -99,6 +99,7 @@ class OverlayService : Service() {
     private var isDaytime = true
     private val tick = object : Runnable {
         override fun run() {
+            isDaytime = isTaiwanDaytime()
             updateTimers()
             updateBallValues()
             refreshOverlay()
