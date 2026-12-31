@@ -205,52 +205,30 @@ object ScreenshotOcrParser {
             return
         }
 
-        // 依 1→3→2 流程：先無條件預備增強圖，再執行第一輪正常 OCR。
+        // 第一遍優先使用灰階／對比增強圖；若增強圖建立失敗才退回原裁切圖。
         val cashEnhanced = createCashContrastBitmap(target!!)
-        val image = InputImage.fromBitmap(target!!, 0)
-        recognizer.process(image)
+        val firstPassBitmap = cashEnhanced ?: target!!
+        recognizer.process(InputImage.fromBitmap(firstPassBitmap, 0))
             .addOnSuccessListener { visionText ->
                 val raw = visionText.text.orEmpty()
-                // 先用第一遍 OCR 的單型、主金額與公里／分鐘欄位通知懸浮球，
-                // 不等待後續現金／加成增強辨識；正式資料仍在完整解析後寫入 Store。
                 val previewBadgeStacked = detectTopBadgeOrderType(visionText, null)
                 val previewFare = extractMainDollarFare(visionText)
                 val previewCardText = nonThumbnailOcrText(visionText)
                 val previewFallback = hasMainOrderFallbackFields(previewFare, previewCardText)
                 val previewHasFareAndDistance = previewFare != null && previewFare > 0.0 &&
-                    Regex("""[（(]?\s*\+?\s*\d(?:\.\d)?\s*(?:km|公里)""", RegexOption.IGNORE_CASE)
+                    Regex("""[（(]?\\s*\\+?\\s*\\d(?:\\.\\d)?\\s*(?:km|公里)""", RegexOption.IGNORE_CASE)
                         .containsMatchIn(previewCardText)
-                // 第一輪直接沿用原本正式建單規則：有頂部訂單徽章，或金額／公里／分鐘備援欄位完整。 
-                val firstRoundReady = previewBadgeStacked != null || previewFallback
-                if ((previewBadgeStacked != null && previewHasFareAndDistance) || previewFallback) {
-                    val previewStackedData = if (previewBadgeStacked == true || raw.contains("+") || raw.contains("＋")) {
-                        extractStackedAddOnData(visionText, null)
-                    } else null
-                    val previewOrder = buildOrderFromText(
-                        raw, croppedPath, false, "", null,
-                        mainFareOverride = previewFare,
-                        stackedFareOverride = previewStackedData?.first,
-                        stackedDistanceOverride = previewStackedData?.second,
-                        isStackedOverride = previewBadgeStacked
-                    )
-                    if (Looper.myLooper() == Looper.getMainLooper()) {
-                        onOrderDetected?.invoke(previewOrder)
-                    } else {
-                        mainHandler.post { onOrderDetected?.invoke(previewOrder) }
-                    }
-                }
-                releaseBitmaps(cropped!!, target!!)
+                val firstPassComplete = previewFallback ||
+                    (previewBadgeStacked != null && previewHasFareAndDistance)
 
                 fun finishWithCashText(
                     extraCashText: String,
                     enhancedVisionText: com.google.mlkit.vision.text.Text? = null
                 ) {
-                    // 單型只看卡片頂部徽章；不再依賴下方「接受／配對」按鈕文字或底色。
-                    // 「進行中訂單」以上的縮圖列不參與徽章與備援欄位判斷。
                     val badgeStacked = detectTopBadgeOrderType(visionText, enhancedVisionText)
                     val mainFare = extractMainDollarFare(visionText)
                         ?: enhancedVisionText?.let { extractMainDollarFare(it) }
-                    val fallbackText = nonThumbnailOcrText(visionText) + "\n" +
+                    val fallbackText = nonThumbnailOcrText(visionText) + "\\n" +
                         nonThumbnailOcrText(enhancedVisionText)
                     val fallbackValid = hasMainOrderFallbackFields(mainFare, fallbackText)
                     if (badgeStacked == null && !fallbackValid) {
@@ -267,13 +245,12 @@ object ScreenshotOcrParser {
                         return
                     }
 
-                    // 現金維持第二遍增強 OCR；加成合併兩遍文字，容許關鍵字被拆開辨識。
                     val hasCash = isCashPaymentText(raw) || isCashPaymentText(extraCashText) ||
                         isCashPaymentText(enhancedVisionText?.text.orEmpty())
                     val bonusAmount = extractBonusAmount(visionText, enhancedVisionText, croppedPath)
                     android.util.Log.d(
                         "ScreenshotOcrParser",
-                        "ORDER_TYPE badgeStacked=$badgeStacked fallbackValid=$fallbackValid mainFare=$mainFare"
+                        "ORDER_TYPE badgeStacked=$badgeStacked fallbackValid=$fallbackValid mainFare=$mainFare firstPassComplete=$firstPassComplete"
                     )
                     val plusDetected = raw.contains("+") || raw.contains("＋") ||
                         extraCashText.contains("+") || extraCashText.contains("＋")
@@ -314,22 +291,29 @@ object ScreenshotOcrParser {
                     }
                 }
 
-                if (cashEnhanced == null) {
-                    // 增強圖建立失敗時，仍保留第一遍文字中的現金辨識結果。
-                    finishWithCashText(raw, null)
-                } else {
-                    // 不論第一遍訂單資料是否足夠，都執行第二遍灰階增強 OCR；
-                    // 最後由 finishWithCashText 合併第一、第二遍的現金與加成結果。
-                    recognizer.process(InputImage.fromBitmap(cashEnhanced, 0))
-                        .addOnSuccessListener { enhancedText ->
-                            val extra = enhancedText.text.orEmpty()
-                            if (!cashEnhanced.isRecycled) cashEnhanced.recycle()
-                            finishWithCashText(extra, enhancedText)
+                if (firstPassComplete) {
+                    // 灰階第一遍資料已完整：直接正式建單，不再跑第二遍。
+                    cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
+                    releaseBitmaps(cropped!!, target!!)
+                    finishWithCashText("", null)
+                } else if (firstPassBitmap !== target) {
+                    // 灰階第一遍資料不足：才用原始裁切圖做第二遍補讀。
+                    recognizer.process(InputImage.fromBitmap(target!!, 0))
+                        .addOnSuccessListener { originalText ->
+                            val extra = originalText.text.orEmpty()
+                            cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
+                            releaseBitmaps(cropped!!, target!!)
+                            finishWithCashText(extra, originalText)
                         }
                         .addOnFailureListener {
-                            if (!cashEnhanced.isRecycled) cashEnhanced.recycle()
-                            finishWithCashText(raw, null)
+                            cashEnhanced?.let { if (!it.isRecycled) it.recycle() }
+                            releaseBitmaps(cropped!!, target!!)
+                            finishWithCashText("", null)
                         }
+                } else {
+                    // 灰階圖無法建立，第一遍只能使用原圖；不重複辨識同一張圖。
+                    releaseBitmaps(cropped!!, target!!)
+                    finishWithCashText("", null)
                 }
             }
             .addOnFailureListener { err ->
