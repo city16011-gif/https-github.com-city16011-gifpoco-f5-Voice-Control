@@ -1178,11 +1178,11 @@ class OverlayService : Service() {
                 kotlin.math.cos(Math.toRadians(90.833)) -
                     sinDeclination * kotlin.math.sin(Math.toRadians(latitude))
                 ) / (cosDeclination * kotlin.math.cos(Math.toRadians(latitude)))
-            val hourAngle = if (sunrise) {
+            val hourAngle = (if (sunrise) {
                 360.0 - Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
             } else {
                 Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
-            } / 15.0
+            }) / 15.0
             val localMeanTime = hourAngle + rightAscension - 0.06571 * approximateTime - 6.622
             val utcHours = localMeanTime - longitudeHour
             return ((utcHours * 60.0 + 480.0) % 1440.0 + 1440.0) % 1440.0
