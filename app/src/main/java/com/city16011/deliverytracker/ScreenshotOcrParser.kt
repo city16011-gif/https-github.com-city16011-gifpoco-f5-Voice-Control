@@ -609,7 +609,7 @@ object ScreenshotOcrParser {
         fun classify(vision: com.google.mlkit.vision.text.Text?): Boolean? {
             if (vision == null) return null
             val text = nonThumbnailOcrText(vision).replace(Regex("\\s+"), "")
-            if (text.contains("新增訂單") || text.contains("+") || text.contains("＋")) return true
+            if (text.contains("新增外送訂單")) return true
             if (text.contains("外送") && text.contains("獨享")) return false
             return null
         }
