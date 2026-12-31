@@ -287,6 +287,7 @@ object ScreenshotOcrParser {
                     }
                     postResult(mainHandler, onComplete) {
                         store.upsertOrder(finalOrder)
+                        onOrderDetected?.invoke(finalOrder)
                         OcrParseResult(order = finalOrder, rawText = raw)
                     }
                 }
