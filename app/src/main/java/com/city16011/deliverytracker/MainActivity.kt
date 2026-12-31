@@ -125,6 +125,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navItems: List<BottomNavItemViews>
     private var currentTab = 0 // 0:主頁, 1:統計, 2:完成, 3:設定
     private var statsRange = "TODAY" // TODAY | WEEK | LAST_WEEK | BIWEEK | MONTH
+    private var selectedStatsMonthOffset = 0 // 0=本月，最多往前查看兩個月；歷史起點為 2026/12
     private var drawerExpanded = false
     private var activeOrdersExpanded = true
     private var selectedCalendarDate: String = todayKey()
@@ -2437,10 +2438,24 @@ class MainActivity : AppCompatActivity() {
             timeInMillis = weekStart
             add(Calendar.DAY_OF_MONTH, -7)
         }.timeInMillis
-        val monthStart = Calendar.getInstance(Locale.TAIWAN).apply {
-            timeInMillis = statsDate.timeInMillis
+        val currentMonth = Calendar.getInstance(Locale.TAIWAN).apply {
+            timeInMillis = now
             set(Calendar.DAY_OF_MONTH, 1)
-        }.timeInMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val monthsSinceArchiveStart =
+            (currentMonth.get(Calendar.YEAR) - 2026) * 12 +
+                currentMonth.get(Calendar.MONTH) - Calendar.DECEMBER
+        val maxStatsMonthOffset = minOf(2, monthsSinceArchiveStart.coerceAtLeast(0))
+        selectedStatsMonthOffset = selectedStatsMonthOffset.coerceIn(0, maxStatsMonthOffset)
+        val selectedMonth = Calendar.getInstance(Locale.TAIWAN).apply {
+            timeInMillis = currentMonth.timeInMillis
+            add(Calendar.MONTH, -selectedStatsMonthOffset)
+        }
+        val monthStart = selectedMonth.timeInMillis
         val monthEnd = Calendar.getInstance(Locale.TAIWAN).apply {
             timeInMillis = monthStart
             add(Calendar.MONTH, 1)
@@ -2558,6 +2573,39 @@ class MainActivity : AppCompatActivity() {
             })
         }
         box.addView(rangeRow)
+        if (statsRange == "MONTH") {
+            val monthRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, 0, 0, dp(10))
+            }
+            for (offset in maxStatsMonthOffset downTo 0) {
+                val month = Calendar.getInstance(Locale.TAIWAN).apply {
+                    timeInMillis = currentMonth.timeInMillis
+                    add(Calendar.MONTH, -offset)
+                }
+                val monthLabel = String.format(
+                    Locale.TAIWAN,
+                    "%04d/%02d",
+                    month.get(Calendar.YEAR),
+                    month.get(Calendar.MONTH) + 1
+                )
+                monthRow.addView(actionButton(monthLabel) {
+                    selectedStatsMonthOffset = offset
+                    renderCurrentTab()
+                }.apply {
+                    textSize = 12f
+                    background = if (selectedStatsMonthOffset == offset) {
+                        makeStatsLampButtonDrawable()
+                    } else {
+                        makeInactiveButtonDrawable(8)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                        if (offset != maxStatsMonthOffset) marginStart = dp(6)
+                    }
+                })
+            }
+            box.addView(monthRow)
+        }
         if (statsRange == "BIWEEK") {
             box.addView(labelText("雙週計算日期：$biweeklyDateLabel", 13f, true, "#FBBF24").apply {
                 setPadding(dp(2), 0, 0, dp(8))
