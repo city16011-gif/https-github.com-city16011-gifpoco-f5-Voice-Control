@@ -1113,7 +1113,7 @@ class OverlayService : Service() {
             // Keep the idle animation while matching the Taiwan day/night background.
             paint.shader = null
             paint.style = Paint.Style.FILL
-            paint.color = if (isDaytime) Color.rgb(18, 52, 86) else Color.rgb(7, 20, 38)
+            paint.color = if (isDaytime) Color.rgb(30, 115, 220) else Color.rgb(7, 20, 38)
             canvas.drawOval(0f, 0f, width, height, paint)
 
             val beamWidth = width * 1.30f
@@ -1136,7 +1136,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = if (isDaytime) Color.rgb(49, 83, 119) else Color.rgb(30, 49, 72)
+            paint.color = if (isDaytime) Color.rgb(105, 170, 255) else Color.rgb(30, 49, 72)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
@@ -1192,9 +1192,9 @@ class OverlayService : Service() {
 
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
         GradientDrawable().apply {
-            setColor(if (isDaytime) Color.rgb(18, 52, 86) else Color.rgb(7, 20, 38))
+            setColor(if (isDaytime) Color.rgb(30, 115, 220) else Color.rgb(7, 20, 38))
             cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
-            setStroke(dp(1), if (isDaytime) Color.rgb(49, 83, 119) else Color.rgb(30, 49, 72))
+            setStroke(dp(1), if (isDaytime) Color.rgb(105, 170, 255) else Color.rgb(30, 49, 72))
         }
 
     private fun updateTimers() {
