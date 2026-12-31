@@ -597,21 +597,26 @@ object ScreenshotOcrParser {
     }
 
     /**
-     * 夾疊單：辨識到「+新增訂單」或單獨的「+／＋」任一情況，就判定為夾疊單。
-     * 不要求「外送」字樣；一般單仍以「外送＋獨享」辨識。
+     * 夾疊單：任一遍辨識到「+新增訂單」或單獨的「+／＋」，就判定為夾疊單。
+     * 不要求「外送」字樣；只有兩遍都沒有加號時，才判斷一般單徽章。
      */
     private fun detectTopBadgeOrderType(
         normal: com.google.mlkit.vision.text.Text,
         enhanced: com.google.mlkit.vision.text.Text?
     ): Boolean? {
-        fun classify(vision: com.google.mlkit.vision.text.Text?): Boolean? {
-            if (vision == null) return null
-            val text = nonThumbnailOcrText(vision).replace(Regex("\\s+"), "")
-            if (text.contains("+") || text.contains("＋")) return true
-            if (text.contains("外送") && text.contains("獨享")) return false
-            return null
-        }
-        return classify(normal) ?: classify(enhanced)
+        fun badgeText(vision: com.google.mlkit.vision.text.Text?): String =
+            nonThumbnailOcrText(vision).replace(Regex("\\s+"), "")
+
+        val normalText = badgeText(normal)
+        val enhancedText = badgeText(enhanced)
+        if (normalText.contains("+") || normalText.contains("＋") ||
+            enhancedText.contains("+") || enhancedText.contains("＋")
+        ) return true
+
+        if ((normalText.contains("外送") && normalText.contains("獨享")) ||
+            (enhancedText.contains("外送") && enhancedText.contains("獨享"))
+        ) return false
+        return null
     }
 
     /** 排除「進行中訂單」縮圖區（包含標題本身及其上方內容）。 */
