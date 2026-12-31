@@ -96,6 +96,7 @@ class OverlayService : Service() {
     private var ballMoved = false
 
     private val handler = Handler(Looper.getMainLooper())
+    private var isDaytime = true
     private val tick = object : Runnable {
         override fun run() {
             updateTimers()
@@ -112,6 +113,7 @@ class OverlayService : Service() {
         appIsVisible = getSharedPreferences("overlay_visibility", MODE_PRIVATE)
             .getBoolean("app_visible", false)
         startForeground(NOTIFICATION_ID, buildNotification())
+        isDaytime = isTaiwanDaytime()
         ensureOverlay()
         handler.post(tick)
     }
@@ -874,6 +876,11 @@ class OverlayService : Service() {
     }
 
     private fun updateBallValues() {
+        val currentDaytime = isTaiwanDaytime()
+        if (currentDaytime != isDaytime) {
+            isDaytime = currentDaytime
+            idleBlueSweepDrawable?.invalidateSelf()
+        }
         if (!attached) return
         val active = store.getActiveOrders()
         val all = store.getAllOrders()
@@ -1102,10 +1109,10 @@ class OverlayService : Service() {
             canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
             canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, width, height), Path.Direction.CW) })
 
-            // Keep the idle bubble fully opaque with a light purple base.
+            // Keep the idle animation while matching the Taiwan day/night background.
             paint.shader = null
             paint.style = Paint.Style.FILL
-            paint.color = Color.rgb(217, 184, 242)
+            paint.color = if (isDaytime) Color.rgb(18, 52, 86) else Color.rgb(7, 20, 38)
             canvas.drawOval(0f, 0f, width, height, paint)
 
             val beamWidth = width * 1.30f
@@ -1128,7 +1135,7 @@ class OverlayService : Service() {
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
-            paint.color = Color.argb(170, 255, 87, 51)
+            paint.color = if (isDaytime) Color.rgb(49, 83, 119) else Color.rgb(30, 49, 72)
             canvas.drawOval(dp(1).toFloat(), dp(1).toFloat(),
                 width - dp(1).toFloat(), height - dp(1).toFloat(), paint)
             paint.style = Paint.Style.FILL
@@ -1142,11 +1149,53 @@ class OverlayService : Service() {
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
+    private fun isTaiwanDaytime(): Boolean {
+        val taiwanTimeZone = java.util.TimeZone.getTimeZone("Asia/Taipei")
+        val now = Calendar.getInstance(taiwanTimeZone, Locale.TAIWAN)
+        val dayOfYear = now.get(Calendar.DAY_OF_YEAR)
+        val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+
+        fun sunEventMinutes(sunrise: Boolean): Double {
+            val latitude = 25.0330
+            val longitude = 121.5654
+            val longitudeHour = longitude / 15.0
+            val approximateTime = dayOfYear + ((if (sunrise) 6.0 else 18.0) - longitudeHour) / 24.0
+            val meanAnomaly = 0.9856 * approximateTime - 3.289
+            val trueLongitude = (meanAnomaly +
+                1.916 * kotlin.math.sin(Math.toRadians(meanAnomaly)) +
+                0.020 * kotlin.math.sin(2.0 * Math.toRadians(meanAnomaly)) + 282.634 + 360.0) % 360.0
+            var rightAscension = Math.toDegrees(
+                kotlin.math.atan(0.91764 * kotlin.math.tan(Math.toRadians(trueLongitude)))
+            )
+            rightAscension = (rightAscension + 360.0) % 360.0
+            val longitudeQuadrant = kotlin.math.floor(trueLongitude / 90.0) * 90.0
+            val rightAscensionQuadrant = kotlin.math.floor(rightAscension / 90.0) * 90.0
+            rightAscension = (rightAscension + longitudeQuadrant - rightAscensionQuadrant) / 15.0
+
+            val sinDeclination = 0.39782 * kotlin.math.sin(Math.toRadians(trueLongitude))
+            val cosDeclination = kotlin.math.cos(kotlin.math.asin(sinDeclination))
+            val cosineHourAngle = (
+                kotlin.math.cos(Math.toRadians(90.833)) -
+                    sinDeclination * kotlin.math.sin(Math.toRadians(latitude))
+                ) / (cosDeclination * kotlin.math.cos(Math.toRadians(latitude)))
+            val hourAngle = if (sunrise) {
+                360.0 - Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
+            } else {
+                Math.toDegrees(kotlin.math.acos(cosineHourAngle.coerceIn(-1.0, 1.0)))
+            } / 15.0
+            val localMeanTime = hourAngle + rightAscension - 0.06571 * approximateTime - 6.622
+            val utcHours = localMeanTime - longitudeHour
+            return ((utcHours * 60.0 + 480.0) % 1440.0 + 1440.0) % 1440.0
+        }
+
+        return currentMinutes >= sunEventMinutes(true) && currentMinutes < sunEventMinutes(false)
+    }
+
     private fun bubbleBlueBackground(hasExtraContent: Boolean): GradientDrawable =
         GradientDrawable().apply {
-            setColor(Color.rgb(18, 52, 86))
+            setColor(if (isDaytime) Color.rgb(18, 52, 86) else Color.rgb(7, 20, 38))
             cornerRadius = dp(if (hasExtraContent) 12 else 999).toFloat()
-            setStroke(dp(1), Color.rgb(49, 83, 119))
+            setStroke(dp(1), if (isDaytime) Color.rgb(49, 83, 119) else Color.rgb(30, 49, 72))
         }
 
     private fun updateTimers() {
