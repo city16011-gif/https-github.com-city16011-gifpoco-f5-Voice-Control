@@ -197,6 +197,7 @@ class OverlayService : Service() {
 
         val voiceBall = com.city16011.deliverytracker.ui.FloatingVoiceBallView(this).apply {
             layoutParams = FrameLayout.LayoutParams(-1, -1)
+            onSingleTapConfirmed = { setExpanded(!expanded) }
         }
         val ballFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
@@ -347,7 +348,6 @@ class OverlayService : Service() {
                 true
             }
             MotionEvent.ACTION_UP -> {
-                if (!ballMoved) setExpanded(!expanded)
                 true
             }
             MotionEvent.ACTION_CANCEL -> true
