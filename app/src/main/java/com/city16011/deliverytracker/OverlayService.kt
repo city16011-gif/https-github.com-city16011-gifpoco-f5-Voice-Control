@@ -206,7 +206,7 @@ class OverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = null
+            background = bubbleBlueBackground(false)
             layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
         }
         val labelsRow = LinearLayout(this).apply {
@@ -928,7 +928,7 @@ class OverlayService : Service() {
             hasDiffOnly -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             else -> Gravity.CENTER
         }
-        bubble?.background = null
+        bubble?.background = bubbleBlueBackground(hasExtraContent)
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
