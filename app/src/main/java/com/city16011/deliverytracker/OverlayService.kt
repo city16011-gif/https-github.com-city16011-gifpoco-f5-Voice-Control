@@ -28,6 +28,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.text.InputType
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -51,6 +52,8 @@ class OverlayService : Service() {
 
     private var root: LinearLayout? = null
     private var bubble: LinearLayout? = null
+    private var floatingVoiceBall: com.city16011.deliverytracker.ui.FloatingVoiceBallView? = null
+    private var bubbleFrame: FrameLayout? = null
     private var bubbleCount: TextView? = null
     private var bubbleStack: TextView? = null
     private var bubbleCash: TextView? = null
@@ -192,12 +195,19 @@ class OverlayService : Service() {
             visibility = View.GONE
         }
 
+        val voiceBall = com.city16011.deliverytracker.ui.FloatingVoiceBallView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        }
+        val ballFrame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
+            addView(voiceBall)
+        }
         val ball = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = bubbleBlueBackground(false)
-            layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
+            background = null
+            layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
         }
         val labelsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -219,7 +229,8 @@ class OverlayService : Service() {
         }
         ball.addView(count, LinearLayout.LayoutParams(-1, -2))
         ball.setOnTouchListener(createBallTouchListener())
-        container.addView(ball, LinearLayout.LayoutParams(-2, -2).apply {
+        ballFrame.addView(ball)
+        container.addView(ballFrame, LinearLayout.LayoutParams(-2, -2).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         })
 
@@ -296,6 +307,8 @@ class OverlayService : Service() {
             windowManager.addView(container, params)
             root = container
             bubble = ball
+            floatingVoiceBall = voiceBall
+            bubbleFrame = ballFrame
             bubbleCount = count
             bubbleStack = stackLabel
             bubbleCash = cashLabel
@@ -315,6 +328,7 @@ class OverlayService : Service() {
     }
 
     private fun createBallTouchListener() = View.OnTouchListener { _, event ->
+        floatingVoiceBall?.onTouchEvent(event)
         val params = windowParams ?: return@OnTouchListener false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -887,12 +901,12 @@ class OverlayService : Service() {
         } else ballHeightForCount(displayedCount)
 
         var ballSizeChanged = false
-        bubble?.let { ball ->
-            val lp = ball.layoutParams as? LinearLayout.LayoutParams
+        bubbleFrame?.let { frame ->
+            val lp = frame.layoutParams as? LinearLayout.LayoutParams
             if (lp != null && (lp.width != ballWidth || lp.height != ballHeight)) {
                 lp.width = ballWidth
                 lp.height = ballHeight
-                ball.layoutParams = lp
+                frame.layoutParams = lp
                 ballSizeChanged = true
             }
         }
@@ -914,7 +928,7 @@ class OverlayService : Service() {
             hasDiffOnly -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             else -> Gravity.CENTER
         }
-        bubble?.background = bubbleBlueBackground(hasExtraContent)
+        bubble?.background = null
         windowParams?.let { params ->
             if (!expanded && (params.width != ballWidth || ballSizeChanged)) {
                 params.width = ballWidth
