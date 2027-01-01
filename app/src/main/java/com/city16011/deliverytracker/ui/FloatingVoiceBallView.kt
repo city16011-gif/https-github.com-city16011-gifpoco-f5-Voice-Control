@@ -35,6 +35,7 @@ class FloatingVoiceBallView @JvmOverloads constructor(
         }
 
     var onVoiceVisualStateChanged: ((isListeningVisual: Boolean) -> Unit)? = null
+    var onSingleTapConfirmed: (() -> Unit)? = null
 
     private var isListeningVisual = false
     private var animPhase = 0f
@@ -75,6 +76,11 @@ class FloatingVoiceBallView @JvmOverloads constructor(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                onSingleTapConfirmed?.invoke()
+                return true
+            }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 setListeningVisual(!isListeningVisual)
